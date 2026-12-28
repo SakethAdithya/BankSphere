@@ -1,0 +1,154 @@
+
+{% extends 'accounts/base.html' %}
+
+{% block title %}
+    Customer Login - BankSphere
+{% endblock %}
+
+
+{% block content %}
+
+<section class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-7 col-lg-5">
+
+            <div class="auth-card">
+
+                <div class="text-center mb-4">
+
+                    <div class="auth-icon">
+
+                        <i class="bi bi-shield-lock"></i>
+
+                    </div>
+
+                    <h2 class="fw-bold">
+                        Welcome Back
+                    </h2>
+
+                    <p class="text-muted">
+                        Login to your BankSphere account.
+                    </p>
+
+                </div>
+
+
+                <form method="POST">
+
+                    {% csrf_token %}
+
+
+                    {% if form.non_field_errors %}
+
+                        <div class="alert alert-danger">
+
+                            {% for error in form.non_field_errors %}
+
+                                <div>{{ error }}</div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label"
+                               for="{{ form.username.id_for_label }}">
+
+                            Username
+
+                        </label>
+
+                        {{ form.username }}
+
+                        {% for error in form.username.errors %}
+
+                            <div class="text-danger small mt-1">
+
+                                {{ error }}
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <label class="form-label"
+                               for="{{ form.password.id_for_label }}">
+
+                            Password
+
+                        </label>
+
+                        {{ form.password }}
+
+                        {% for error in form.password.errors %}
+
+                            <div class="text-danger small mt-1">
+
+                                {{ error }}
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+
+                    <button type="submit"
+                            class="btn btn-success btn-lg w-100">
+
+                        <i class="bi bi-box-arrow-in-right me-2"></i>
+
+                        Login
+
+                    </button>
+
+                </form>
+
+
+                <div class="text-center mt-4">
+
+                    <p>
+
+                        Don't have an account?
+
+                        <a href="{% url 'accounts:register' %}"
+                           class="fw-semibold">
+
+                            Register here
+
+                        </a>
+
+                    </p>
+
+                    <hr>
+
+                    <a href="{% url 'admin:index' %}"
+                       class="text-muted small">
+
+                        <i class="bi bi-person-gear me-1"></i>
+
+                        Administrator Login
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

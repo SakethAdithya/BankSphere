@@ -1,0 +1,227 @@
+
+import re
+from datetime import date
+from decimal import Decimal
+
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import (
+    UserCreationForm,
+    AuthenticationForm,
+)
+from django.utils import timezone
+
+from .models import Customer
+
+
+User = get_user_model()
+
+
+# ==========================================
+# CUSTOMER REGISTRATION FORM
+# ==========================================
+
+class CustomerRegistrationForm(UserCreationForm):
+
+    first_name = forms.CharField(
+        max_length=150,
+        required=True,
+        label='First Name'
+    )
+
+    last_name = forms.CharField(
+        max_length=150,
+        required=True,
+        label='Last Name'
+    )
+
+    email = forms.EmailField(
+        required=True,
+        label='Email Address'
+    )
+
+    phone = forms.CharField(
+        max_length=15,
+        required=True,
+        label='Phone Number'
+    )
+
+    address = forms.CharField(
+        widget=forms.Textarea(attrs={'rows': 3}),
+        required=True,
+        label='Residential Address'
+    )
+
+    date_of_birth = forms.DateField(
+        widget=forms.DateInput(attrs={'type': 'date'}),
+        required=True,
+        label='Date of Birth'
+    )
+
+    gender = forms.ChoiceField(
+        choices=[('', 'Select Gender')] + Customer.GENDER_CHOICES,
+        required=True,
+        label='Gender'
+    )
+
+    occupation = forms.CharField(
+        max_length=100,
+        required=False,
+        label='Occupation'
+    )
+
+    annual_income = forms.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        min_value=Decimal('0.00'),
+        required=False,
+        label='Annual Income (INR)'
+    )
+
+    class Meta:
+        model = User
+
+        fields = (
+            'first_name',
+            'last_name',
+            'username',
+            'email',
+            'phone',
+            'date_of_birth',
+            'gender',
+            'address',
+            'occupation',
+            'annual_income',
+            'password1',
+            'password2',
+        )
+
+    def __init__(self, *args, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        placeholders = {
+            'first_name': 'Enter first name',
+            'last_name': 'Enter last name',
+            'username': 'Choose a username',
+            'email': 'Enter email address',
+            'phone': 'Enter 10-digit mobile number',
+            'address': 'Enter residential address',
+            'occupation': 'Enter your occupation',
+            'annual_income': 'Enter annual income',
+            'password1': 'Create a strong password',
+            'password2': 'Confirm your password',
+        }
+
+        for name, field in self.fields.items():
+
+            if isinstance(field.widget, forms.Select):
+                field.widget.attrs['class'] = 'form-select'
+            else:
+                field.widget.attrs['class'] = 'form-control'
+
+            if name in placeholders:
+                field.widget.attrs['placeholder'] = (
+                    placeholders[name]
+                )
+
+        self.fields['date_of_birth'].widget.attrs['max'] = (
+            timezone.localdate().isoformat()
+        )
+
+        self.fields['annual_income'].widget.attrs['step'] = '0.01'
+
+    # Validate email address
+    def clean_email(self):
+
+        email = self.cleaned_data['email'].strip().lower()
+
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                'An account with this email already exists.'
+            )
+
+        return email
+
+    # Validate Indian mobile number
+    def clean_phone(self):
+
+        phone = self.cleaned_data['phone'].strip()
+
+        if not re.fullmatch(r'[6-9][0-9]{9}', phone):
+            raise forms.ValidationError(
+                'Enter a valid 10-digit Indian mobile number.'
+            )
+
+        return phone
+
+    # Validate date of birth
+    def clean_date_of_birth(self):
+
+        dob = self.cleaned_data['date_of_birth']
+        today = timezone.localdate()
+
+        if dob > today:
+            raise forms.ValidationError(
+                'Date of birth cannot be in the future.'
+            )
+
+        age = today.year - dob.year - (
+            (today.month, today.day) < (dob.month, dob.day)
+        )
+
+        if age < 18:
+            raise forms.ValidationError(
+                'You must be at least 18 years old to register.'
+            )
+
+        return dob
+
+    # Handle optional annual income
+    def clean_annual_income(self):
+
+        income = self.cleaned_data.get('annual_income')
+
+        if income is None:
+            return Decimal('0.00')
+
+        return income
+
+
+# ==========================================
+# CUSTOMER LOGIN FORM
+# ==========================================
+
+class CustomerLoginForm(AuthenticationForm):
+
+    username = forms.CharField(
+        widget=forms.TextInput(
+            attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter your username',
+                'autofocus': True,
+                'autocomplete': 'username',
+            }
+        )
+    )
+
+    password = forms.CharField(
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter your password',
+                'autocomplete': 'current-password',
+            }
+        )
+    )
+
+    def confirm_login_allowed(self, user):
+
+        super().confirm_login_allowed(user)
+
+        if not Customer.objects.filter(user=user).exists():
+            raise forms.ValidationError(
+                'This account does not have a customer profile.',
+                code='no_customer_profile'
+            )
