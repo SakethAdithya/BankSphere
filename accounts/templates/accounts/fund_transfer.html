@@ -1,0 +1,270 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Transfer Money | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fund_transfer.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="transfer-form-card">
+
+        <div class="transfer-form-heading">
+
+            <div class="transfer-heading-icon">
+
+                <i class="bi bi-arrow-left-right"></i>
+
+            </div>
+
+            <h2>Transfer Money</h2>
+
+            <p>Transfer funds between BankSphere accounts.</p>
+
+        </div>
+
+        <div class="alert alert-info small">
+
+            <i class="bi bi-shield-check me-2"></i>
+
+            This is an educational banking simulation.
+            No real money is transferred.
+
+        </div>
+
+        {% if not has_accounts %}
+
+        <div class="alert alert-warning">
+
+            You need an active savings or current account.
+
+            <a href="{% url 'accounts:account_list' %}">
+                Manage Accounts
+            </a>
+
+        </div>
+
+        {% endif %}
+
+        {% if not has_beneficiaries %}
+
+        <div class="alert alert-warning">
+
+            Add an eligible beneficiary before transferring money.
+
+            <a href="{% url 'accounts:add_beneficiary' %}">
+                Add Beneficiary
+            </a>
+
+        </div>
+
+        {% endif %}
+
+        <form method="POST" id="fundTransferForm">
+
+            {% csrf_token %}
+
+            {% for error in form.non_field_errors %}
+
+            <div class="alert alert-danger">
+
+                {{ error }}
+
+            </div>
+
+            {% endfor %}
+
+            <!-- SENDER ACCOUNT -->
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.from_account.id_for_label }}">
+
+                    <i class="bi bi-wallet2 me-1"></i>
+                    From Account
+
+                </label>
+
+                {{ form.from_account }}
+
+                {% for error in form.from_account.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <!-- BENEFICIARY -->
+
+            <div class="mb-4">
+
+                <div class="d-flex justify-content-between
+                            align-items-center mb-2">
+
+                    <label class="form-label fw-semibold mb-0"
+                           for="{{ form.beneficiary.id_for_label }}">
+
+                        <i class="bi bi-person me-1"></i>
+                        To Beneficiary
+
+                    </label>
+
+                    <a href="{% url 'accounts:add_beneficiary' %}"
+                       class="small text-success">
+
+                        + Add New
+
+                    </a>
+
+                </div>
+
+                {{ form.beneficiary }}
+
+                {% for error in form.beneficiary.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <!-- AMOUNT -->
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.amount.id_for_label }}">
+
+                    Transfer Amount
+
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text">₹</span>
+
+                    {{ form.amount }}
+
+                </div>
+
+                {% for error in form.amount.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+                <small class="text-muted">
+
+                    Maximum transfer: ₹10,00,000
+
+                </small>
+
+            </div>
+
+            <!-- QUICK AMOUNTS -->
+
+            <div class="transfer-quick-grid mb-4">
+
+                <button type="button"
+                        class="transfer-quick"
+                        data-amount="500">
+
+                    ₹500
+
+                </button>
+
+                <button type="button"
+                        class="transfer-quick"
+                        data-amount="1000">
+
+                    ₹1,000
+
+                </button>
+
+                <button type="button"
+                        class="transfer-quick"
+                        data-amount="5000">
+
+                    ₹5,000
+
+                </button>
+
+                <button type="button"
+                        class="transfer-quick"
+                        data-amount="10000">
+
+                    ₹10,000
+
+                </button>
+
+            </div>
+
+            <!-- DESCRIPTION -->
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.description.id_for_label }}">
+
+                    Description (Optional)
+
+                </label>
+
+                {{ form.description }}
+
+                {% for error in form.description.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-success w-100 py-3"
+                    {% if not has_accounts or not has_beneficiaries %}
+                    disabled
+                    {% endif %}>
+
+                <i class="bi bi-send me-2"></i>
+                Transfer Money
+
+            </button>
+
+            <a href="{% url 'accounts:dashboard' %}"
+               class="btn btn-outline-secondary w-100 mt-3">
+
+                Cancel Transfer
+
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/fund_transfer.js' %}">
+</script>
+
+{% endblock %}

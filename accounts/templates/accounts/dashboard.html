@@ -53,58 +53,75 @@
             MAIN MENU
         </div>
 
-        <nav class="sidebar-nav"
-             aria-label="Dashboard navigation">
+        
+<nav class="sidebar-nav"
+     aria-label="Dashboard navigation">
 
-            <a href="#overview"
-               class="sidebar-link active">
+    <a href="#overview"
+       class="sidebar-link active">
 
-                <i class="bi bi-grid-1x2-fill"></i>
-                <span>Overview</span>
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span>Overview</span>
 
-            </a>
+    </a>
 
-            <a href="#accounts"
-               class="sidebar-link">
+    <a href="#accounts"
+       class="sidebar-link">
 
-                <i class="bi bi-wallet2"></i>
-                <span>My Accounts</span>
+        <i class="bi bi-wallet2"></i>
+        <span>My Accounts</span>
 
-            </a>
+    </a>
 
-            <a href="#analytics"
-               class="sidebar-link">
+    <a href="{% url 'accounts:fund_transfer' %}"
+       class="sidebar-link">
 
-                <i class="bi bi-bar-chart-line"></i>
-                <span>Analytics</span>
+        <i class="bi bi-send"></i>
+        <span>Transfer Money</span>
 
-            </a>
+    </a>
 
-            <a href="#transactions"
-               class="sidebar-link">
+    <a href="{% url 'accounts:beneficiary_list' %}"
+       class="sidebar-link">
 
-                <i class="bi bi-arrow-left-right"></i>
-                <span>Transactions</span>
+        <i class="bi bi-people"></i>
+        <span>Beneficiaries</span>
 
-            </a>
+    </a>
 
-            <a href="#loans"
-               class="sidebar-link">
+    <a href="#analytics"
+       class="sidebar-link">
 
-                <i class="bi bi-cash-stack"></i>
-                <span>My Loans</span>
+        <i class="bi bi-bar-chart-line"></i>
+        <span>Analytics</span>
 
-            </a>
+    </a>
 
-            <a href="#profile"
-               class="sidebar-link">
+    <a href="#transactions"
+       class="sidebar-link">
 
-                <i class="bi bi-person-circle"></i>
-                <span>My Profile</span>
+        <i class="bi bi-arrow-left-right"></i>
+        <span>Transactions</span>
 
-            </a>
+    </a>
 
-        </nav>
+    <a href="#loans"
+       class="sidebar-link">
+
+        <i class="bi bi-cash-stack"></i>
+        <span>My Loans</span>
+
+    </a>
+
+    <a href="#profile"
+       class="sidebar-link">
+
+        <i class="bi bi-person-circle"></i>
+        <span>My Profile</span>
+
+    </a>
+
+</nav>
 
 
         <!-- General Navigation -->
@@ -719,27 +736,41 @@
                                         {{ txn.account.account_number }}
                                     </td>
 
-                                    <td class="fw-semibold">
+                                    
+<td class="fw-semibold">
 
-                                        {% if txn.transaction_type == 'deposit' %}
+    {% if txn.transaction_type == 'deposit' or txn.transaction_type == 'interest' or txn.transaction_type == 'loan_disbursement' %}
 
-                                        <span class="text-success">
-                                            +₹{{ txn.amount|floatformat:2 }}
-                                        </span>
+        <span class="text-success">
+            +₹{{ txn.amount|floatformat:2 }}
+        </span>
 
-                                        {% elif txn.transaction_type == 'withdrawal' %}
+    {% elif txn.transaction_type == 'withdrawal' or txn.transaction_type == 'fee' or txn.transaction_type == 'loan_repayment' %}
 
-                                        <span class="text-danger">
-                                            −₹{{ txn.amount|floatformat:2 }}
-                                        </span>
+        <span class="text-danger">
+            −₹{{ txn.amount|floatformat:2 }}
+        </span>
 
-                                        {% else %}
+    {% elif txn.transaction_type == 'transfer' and txn.from_account == txn.account.account_number %}
 
-                                        ₹{{ txn.amount|floatformat:2 }}
+        <span class="text-danger">
+            −₹{{ txn.amount|floatformat:2 }}
+        </span>
 
-                                        {% endif %}
+    {% elif txn.transaction_type == 'transfer' and txn.to_account == txn.account.account_number %}
 
-                                    </td>
+        <span class="text-success">
+            +₹{{ txn.amount|floatformat:2 }}
+        </span>
+
+    {% else %}
+
+        ₹{{ txn.amount|floatformat:2 }}
+
+    {% endif %}
+
+</td>
+
 
                                     <td>
 

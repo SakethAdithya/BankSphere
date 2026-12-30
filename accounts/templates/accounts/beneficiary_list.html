@@ -1,0 +1,175 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Beneficiaries | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fund_transfer.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="transfer-page-header">
+
+        <div>
+
+            <h2>
+                <i class="bi bi-people me-2"></i>
+                My Beneficiaries
+            </h2>
+
+            <p>Manage your saved transfer recipients.</p>
+
+        </div>
+
+        <a href="{% url 'accounts:add_beneficiary' %}"
+           class="btn btn-success">
+
+            <i class="bi bi-person-plus me-2"></i>
+            Add Beneficiary
+
+        </a>
+
+    </div>
+
+    {% if not customer.is_kyc_verified %}
+
+    <div class="alert alert-warning">
+
+        Complete your KYC verification before adding beneficiaries.
+
+    </div>
+
+    {% endif %}
+
+    <div class="row g-4">
+
+        {% for beneficiary in beneficiaries %}
+
+        <div class="col-md-6 col-xl-4">
+
+            <div class="beneficiary-card">
+
+                <div class="beneficiary-avatar">
+
+                    {{ beneficiary.nickname|first|upper }}
+
+                </div>
+
+                <h5>{{ beneficiary.nickname }}</h5>
+
+                <p class="text-muted">
+
+                    {{ beneficiary.beneficiary_account.customer.user.get_full_name|default:beneficiary.beneficiary_account.customer.user.username }}
+
+                </p>
+
+                <div class="beneficiary-info">
+
+                    <small>Account Number</small>
+
+                    <strong>
+
+                        {{ beneficiary.beneficiary_account.account_number }}
+
+                    </strong>
+
+                    <small>Account Type</small>
+
+                    <strong>
+
+                        {{ beneficiary.beneficiary_account.get_account_type_display }}
+
+                    </strong>
+
+                    <small>Account Status</small>
+
+                    <strong>
+
+                        {{ beneficiary.beneficiary_account.get_status_display }}
+
+                    </strong>
+
+                </div>
+
+                <form method="POST"
+                      action="{% url 'accounts:remove_beneficiary' beneficiary.pk %}"
+                      class="remove-beneficiary-form">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-outline-danger w-100">
+
+                        <i class="bi bi-trash me-2"></i>
+                        Remove Beneficiary
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="col-12">
+
+            <div class="transfer-empty">
+
+                <i class="bi bi-people"></i>
+
+                <h4>No beneficiaries added</h4>
+
+                <p>Add a beneficiary to start transferring money.</p>
+
+                <a href="{% url 'accounts:add_beneficiary' %}"
+                   class="btn btn-success">
+
+                    Add Beneficiary
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 mt-4">
+
+        <a href="{% url 'accounts:dashboard' %}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-2"></i>
+            Dashboard
+
+        </a>
+
+        <a href="{% url 'accounts:fund_transfer' %}"
+           class="btn btn-success">
+
+            <i class="bi bi-arrow-left-right me-2"></i>
+            Transfer Money
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/fund_transfer.js' %}">
+</script>
+
+{% endblock %}

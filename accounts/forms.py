@@ -276,3 +276,128 @@ class MoneyTransactionForm(forms.Form):
             'rows': 3
         })
     )
+    
+
+from decimal import Decimal
+from django import forms
+
+from .models import Account, Beneficiary
+
+
+class BeneficiaryForm(forms.Form):
+
+    account_number = forms.CharField(
+        max_length=20,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter beneficiary account number'
+        })
+    )
+
+    nickname = forms.CharField(
+        max_length=100,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter beneficiary nickname'
+        })
+    )
+
+    def clean_account_number(self):
+
+        return self.cleaned_data['account_number'].strip().upper()
+
+
+class FundTransferForm(forms.Form):
+
+    from_account = forms.ModelChoiceField(
+        queryset=Account.objects.none(),
+        empty_label='Select sender account',
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    beneficiary = forms.ModelChoiceField(
+        queryset=Beneficiary.objects.none(),
+        empty_label='Select beneficiary',
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    amount = forms.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        min_value=Decimal('0.01'),
+        max_value=Decimal('1000000.00'),
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter transfer amount',
+            'step': '0.01',
+            'min': '0.01'
+        })
+    )
+
+    description = forms.CharField(
+        max_length=250,
+        required=False,
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter transfer description',
+            'rows': 3
+        })
+    )
+
+    def __init__(self, *args, customer=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        if customer is not None:
+
+            self.fields['from_account'].queryset = (
+                Account.objects.filter(
+                    customer=customer,
+                    status='active',
+                    account_type__in=['savings', 'current']
+                )
+            )
+
+            self.fields['beneficiary'].queryset = (
+                Beneficiary.objects.filter(
+                    customer=customer,
+                    beneficiary_account__status='active',
+                    beneficiary_account__account_type__in=[
+                        'savings', 'current'
+                    ]
+                ).select_related('beneficiary_account')
+            )
+
+        self.fields['from_account'].label_from_instance = (
+            lambda account:
+            f'{account.account_number} - '
+            f'{account.get_account_type_display()} '
+            f'(₹{account.balance:,.2f})'
+        )
+
+        self.fields['beneficiary'].label_from_instance = (
+            lambda beneficiary:
+            f'{beneficiary.nickname} - '
+            f'{beneficiary.beneficiary_account.account_number}'
+        )
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        from_account = cleaned_data.get('from_account')
+        beneficiary = cleaned_data.get('beneficiary')
+
+        if from_account and beneficiary:
+
+            if from_account.pk == beneficiary.beneficiary_account_id:
+
+                raise forms.ValidationError(
+                    'Sender and receiver accounts must be different.'
+                )
+
+        return cleaned_data

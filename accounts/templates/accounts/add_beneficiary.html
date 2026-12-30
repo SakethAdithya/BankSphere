@@ -1,0 +1,116 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Add Beneficiary | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fund_transfer.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="transfer-form-card">
+
+        <div class="transfer-form-heading">
+
+            <div class="transfer-heading-icon">
+
+                <i class="bi bi-person-plus"></i>
+
+            </div>
+
+            <h2>Add Beneficiary</h2>
+
+            <p>Save a BankSphere account for future transfers.</p>
+
+        </div>
+
+        <div class="alert alert-info small">
+
+            <i class="bi bi-info-circle me-2"></i>
+
+            Only eligible BankSphere accounts can be added.
+            Verify the account number before proceeding.
+
+        </div>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            {% for error in form.non_field_errors %}
+
+            <div class="alert alert-danger">
+                {{ error }}
+            </div>
+
+            {% endfor %}
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.account_number.id_for_label }}">
+
+                    Beneficiary Account Number
+
+                </label>
+
+                {{ form.account_number }}
+
+                {% for error in form.account_number.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.nickname.id_for_label }}">
+
+                    Beneficiary Nickname
+
+                </label>
+
+                {{ form.nickname }}
+
+                {% for error in form.nickname.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-success w-100 py-3">
+
+                <i class="bi bi-person-check me-2"></i>
+                Save Beneficiary
+
+            </button>
+
+            <a href="{% url 'accounts:beneficiary_list' %}"
+               class="btn btn-outline-secondary w-100 mt-3">
+
+                Cancel
+
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

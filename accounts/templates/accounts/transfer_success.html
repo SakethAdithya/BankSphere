@@ -1,0 +1,156 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Transfer Successful | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fund_transfer.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="transfer-receipt">
+
+        <div class="receipt-heading">
+
+            <div class="receipt-success-icon">
+
+                <i class="bi bi-check-lg"></i>
+
+            </div>
+
+            <h2>Transfer Successful!</h2>
+
+            <p>Your demo fund transfer has been completed.</p>
+
+            <h1>₹{{ txn.amount|floatformat:2 }}</h1>
+
+            <span class="badge bg-success">
+
+                Completed
+
+            </span>
+
+        </div>
+
+        <div class="receipt-details">
+
+            <div class="receipt-row">
+
+                <span>Transaction ID</span>
+
+                <strong>{{ txn.transaction_id }}</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Reference Number</span>
+
+                <strong>{{ txn.reference_number }}</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>From Account</span>
+
+                <strong>{{ txn.from_account }}</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>To Account</span>
+
+                <strong>{{ txn.to_account }}</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Transfer Amount</span>
+
+                <strong>₹{{ txn.amount|floatformat:2 }}</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Remaining Balance After Transfer</span>
+
+                <strong>₹{{ txn.balance_after|floatformat:2 }}</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Date and Time</span>
+
+                <strong>
+
+                    {{ txn.created_at|date:"d M Y, h:i A" }}
+
+                </strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Description</span>
+
+                <strong>{{ txn.description }}</strong>
+
+            </div>
+
+        </div>
+
+        <p class="text-center text-muted small mt-3">
+
+            BankSphere educational demonstration receipt.
+
+        </p>
+
+        <div class="receipt-actions">
+
+            <button type="button"
+                    class="btn btn-outline-success w-100 mb-3"
+                    id="printReceipt">
+
+                <i class="bi bi-printer me-2"></i>
+                Print Receipt
+
+            </button>
+
+            <a href="{% url 'accounts:fund_transfer' %}"
+               class="btn btn-success w-100 mb-3">
+
+                Make Another Transfer
+
+            </a>
+
+            <a href="{% url 'accounts:dashboard' %}"
+               class="btn btn-outline-secondary w-100">
+
+                Back to Dashboard
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/fund_transfer.js' %}">
+</script>
+
+{% endblock %}

@@ -1003,3 +1003,248 @@ def withdraw_view(request, account_number):
         account_number,
         'withdrawal'
     )
+
+from django.views.decorators.http import require_POST
+
+from .models import Beneficiary
+
+from .forms import BeneficiaryForm, FundTransferForm
+
+from .services import (
+    add_beneficiary,
+    process_fund_transfer
+)
+
+
+# ==========================================
+# BENEFICIARY LIST
+# ==========================================
+
+@login_required
+def beneficiary_list_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    beneficiaries = Beneficiary.objects.filter(
+        customer=customer
+    ).select_related(
+        'beneficiary_account',
+        'beneficiary_account__customer__user'
+    )
+
+    return render(
+        request,
+        'accounts/beneficiary_list.html',
+        {
+            'customer': customer,
+            'beneficiaries': beneficiaries
+        }
+    )
+
+
+# ==========================================
+# ADD BENEFICIARY
+# ==========================================
+
+@login_required
+def add_beneficiary_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    if not customer.is_kyc_verified:
+
+        messages.warning(
+            request,
+            'Complete your KYC verification first.'
+        )
+
+        return redirect(
+            'accounts:beneficiary_list'
+        )
+
+    form = BeneficiaryForm(
+        request.POST if request.method == 'POST' else None
+    )
+
+    if request.method == 'POST' and form.is_valid():
+
+        try:
+
+            beneficiary = add_beneficiary(
+                user=request.user,
+                account_number=form.cleaned_data['account_number'],
+                nickname=form.cleaned_data['nickname']
+            )
+
+            messages.success(
+                request,
+                f'{beneficiary.nickname} added successfully!'
+            )
+
+            return redirect(
+                'accounts:beneficiary_list'
+            )
+
+        except ValidationError as error:
+
+            form.add_error(None, error)
+
+        except DatabaseError:
+
+            form.add_error(
+                None,
+                'Unable to add beneficiary. Please try again.'
+            )
+
+    return render(
+        request,
+        'accounts/add_beneficiary.html',
+        {
+            'form': form
+        }
+    )
+
+
+# ==========================================
+# REMOVE BENEFICIARY
+# ==========================================
+
+@login_required
+@require_POST
+def remove_beneficiary_view(request, beneficiary_id):
+
+    beneficiary = get_object_or_404(
+        Beneficiary,
+        pk=beneficiary_id,
+        customer__user=request.user
+    )
+
+    nickname = beneficiary.nickname
+
+    beneficiary.delete()
+
+    messages.success(
+        request,
+        f'{nickname} removed successfully.'
+    )
+
+    return redirect(
+        'accounts:beneficiary_list'
+    )
+
+
+# ==========================================
+# FUND TRANSFER
+# ==========================================
+
+@login_required
+def fund_transfer_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    if not customer.is_kyc_verified:
+
+        messages.warning(
+            request,
+            'Complete your KYC verification first.'
+        )
+
+        return redirect(
+            'accounts:dashboard'
+        )
+
+    form = FundTransferForm(
+        request.POST if request.method == 'POST' else None,
+        customer=customer
+    )
+
+    if request.method == 'POST' and form.is_valid():
+
+        try:
+
+            transaction_record = process_fund_transfer(
+                user=request.user,
+                from_account_id=form.cleaned_data['from_account'].pk,
+                beneficiary_id=form.cleaned_data['beneficiary'].pk,
+                amount=form.cleaned_data['amount'],
+                description=form.cleaned_data['description']
+            )
+
+            messages.success(
+                request,
+                f'₹{transaction_record.amount:,.2f} '
+                f'transferred successfully!'
+            )
+
+            return redirect(
+                'accounts:transfer_success',
+                transaction_id=transaction_record.transaction_id
+            )
+
+        except ValidationError as error:
+
+            form.add_error(None, error)
+
+        except DatabaseError:
+
+            form.add_error(
+                None,
+                'Transfer could not be completed. Please try again.'
+            )
+
+    return render(
+        request,
+        'accounts/fund_transfer.html',
+        {
+            'form': form,
+            'customer': customer,
+            'has_beneficiaries': (
+                form.fields['beneficiary'].queryset.exists()
+            ),
+            'has_accounts': (
+                form.fields['from_account'].queryset.exists()
+            )
+        }
+    )
+
+
+# ==========================================
+# TRANSFER SUCCESS RECEIPT
+# ==========================================
+
+@login_required
+def transfer_success_view(request, transaction_id):
+
+    transaction_record = get_object_or_404(
+        Transaction.objects.select_related('account'),
+        transaction_id=transaction_id,
+        account__customer__user=request.user,
+        transaction_type='transfer',
+        status='completed'
+    )
+
+    if (
+        transaction_record.from_account
+        != transaction_record.account.account_number
+    ):
+
+        from django.http import Http404
+
+        raise Http404('Transfer receipt not found.')
+
+    return render(
+        request,
+        'accounts/transfer_success.html',
+        {
+            'txn': transaction_record
+        }
+    )

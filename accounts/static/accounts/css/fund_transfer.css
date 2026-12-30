@@ -1,0 +1,311 @@
+
+/* BANKSPHERE FUND TRANSFER AND BENEFICIARIES */
+
+.transfer-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.transfer-page-header h2 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.transfer-page-header p {
+    color: #64748b;
+    margin-bottom: 0;
+}
+
+.beneficiary-card {
+    background: #ffffff;
+    padding: 28px;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    height: 100%;
+    box-shadow: 0 5px 20px rgba(11, 31, 53, 0.05);
+    transition: transform 0.2s ease;
+}
+
+.beneficiary-card:hover {
+    transform: translateY(-4px);
+}
+
+.beneficiary-avatar {
+    width: 65px;
+    height: 65px;
+    border-radius: 18px;
+    background: #d1fae5;
+    color: #059669;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.beneficiary-card h5 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.beneficiary-info {
+    background: #f4f7fb;
+    padding: 18px;
+    border-radius: 12px;
+    margin: 20px 0;
+}
+
+.beneficiary-info small {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.beneficiary-info strong {
+    display: block;
+    color: #0b1f35;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+.beneficiary-info strong:last-child {
+    margin-bottom: 0;
+}
+
+.transfer-empty {
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 20px;
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.transfer-empty > i {
+    font-size: 55px;
+    color: #059669;
+    display: block;
+    margin-bottom: 20px;
+}
+
+.transfer-empty p {
+    color: #64748b;
+}
+
+.transfer-form-card,
+.transfer-receipt {
+    max-width: 650px;
+    margin: 0 auto;
+    padding: 35px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 22px;
+    box-shadow: 0 10px 35px rgba(11, 31, 53, 0.08);
+}
+
+.transfer-form-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.transfer-heading-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 22px;
+    background: #d1fae5;
+    color: #059669;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    margin-bottom: 20px;
+}
+
+.transfer-form-heading h2 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.transfer-form-heading p {
+    color: #64748b;
+}
+
+.transfer-form-card .form-control,
+.transfer-form-card .form-select {
+    min-height: 48px;
+    border-color: #cbd5e1;
+}
+
+.transfer-form-card .form-control:focus,
+.transfer-form-card .form-select:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.transfer-form-card .input-group-text {
+    background: #f1f5f9;
+    color: #0b1f35;
+    font-weight: 700;
+    font-size: 20px;
+}
+
+.transfer-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.transfer-quick {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0b1f35;
+    border-radius: 10px;
+    padding: 12px 5px;
+    font-weight: 600;
+}
+
+.transfer-quick:hover,
+.transfer-quick.active {
+    border-color: #059669;
+    background: #d1fae5;
+    color: #047857;
+}
+
+.transfer-form-card .btn,
+.transfer-receipt .btn {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.receipt-heading {
+    text-align: center;
+    padding-bottom: 25px;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.receipt-success-icon {
+    width: 85px;
+    height: 85px;
+    border-radius: 50%;
+    background: #d1fae5;
+    color: #059669;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    margin-bottom: 20px;
+}
+
+.receipt-heading h2 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.receipt-heading p {
+    color: #64748b;
+}
+
+.receipt-heading h1 {
+    color: #059669;
+    font-weight: 700;
+    margin: 20px 0;
+    overflow-wrap: anywhere;
+}
+
+.receipt-details {
+    padding: 15px 0;
+}
+
+.receipt-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.receipt-row span {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.receipt-row strong {
+    color: #0b1f35;
+    text-align: right;
+    font-size: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.receipt-actions {
+    margin-top: 25px;
+}
+
+@media (max-width: 767px) {
+
+    .transfer-page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .transfer-page-header > a {
+        width: 100%;
+    }
+
+    .transfer-form-card,
+    .transfer-receipt {
+        padding: 22px;
+    }
+
+    .transfer-quick-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .receipt-row {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .receipt-row strong {
+        text-align: left;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .beneficiary-card {
+        transition: none;
+    }
+
+    .beneficiary-card:hover {
+        transform: none;
+    }
+}
+
+@media print {
+
+    .bank-navbar,
+    .bank-footer,
+    .receipt-actions,
+    .alert {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff !important;
+    }
+
+    .transfer-receipt {
+        max-width: 100%;
+        border: none;
+        box-shadow: none;
+    }
+
+    .receipt-row {
+        break-inside: avoid;
+    }
+}
