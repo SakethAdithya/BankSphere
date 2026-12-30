@@ -1,0 +1,136 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}My Accounts | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/bank_accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="account-page-header">
+
+        <div>
+            <h2>
+                <i class="bi bi-wallet2"></i>
+                My Bank Accounts
+            </h2>
+
+            <p>Manage your BankSphere accounts.</p>
+        </div>
+
+        <a href="{% url 'accounts:create_account' %}"
+           class="btn btn-success">
+            <i class="bi bi-plus-circle me-2"></i>
+            Open New Account
+        </a>
+
+    </div>
+
+    {% if not customer.is_kyc_verified %}
+
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        KYC verification is required to open a new account.
+    </div>
+
+    {% endif %}
+
+    <div class="row g-4">
+
+        {% for account in accounts %}
+
+        <div class="col-lg-4 col-md-6">
+
+            <div class="bank-account-card">
+
+                <div class="account-card-top">
+
+                    <strong>BankSphere</strong>
+
+                    <i class="bi bi-bank2 fs-3"></i>
+
+                </div>
+
+                <p class="mt-4 mb-1">
+                    {{ account.get_account_type_display }}
+                </p>
+
+                <h5>{{ account.account_number }}</h5>
+
+                <div class="account-card-balance">
+
+                    <small>Account Balance</small>
+
+                    <h2>₹{{ account.balance|floatformat:2 }}</h2>
+
+                </div>
+
+                <div class="account-card-bottom">
+
+                    <span class="account-status">
+                        {{ account.get_status_display }}
+                    </span>
+
+                    <span>
+                        {{ account.interest_rate }}% p.a.
+                    </span>
+
+                </div>
+
+            </div>
+
+            <a href="{% url 'accounts:account_detail' account.account_number %}"
+               class="btn btn-outline-success w-100 mt-3">
+
+                View Account Details
+
+                <i class="bi bi-arrow-right ms-2"></i>
+
+            </a>
+
+        </div>
+
+        {% empty %}
+
+        <div class="col-12">
+
+            <div class="account-empty-state">
+
+                <i class="bi bi-wallet2"></i>
+
+                <h4>No bank accounts yet</h4>
+
+                <p>Open your first BankSphere account.</p>
+
+                <a href="{% url 'accounts:create_account' %}"
+                   class="btn btn-success">
+
+                    Open Account
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <a href="{% url 'accounts:dashboard' %}"
+       class="btn btn-outline-secondary mt-4">
+
+        <i class="bi bi-arrow-left me-2"></i>
+        Back to Dashboard
+
+    </a>
+
+</div>
+
+{% endblock %}

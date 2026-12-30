@@ -225,3 +225,54 @@ class CustomerLoginForm(AuthenticationForm):
                 'This account does not have a customer profile.',
                 code='no_customer_profile'
             )
+from django import forms
+
+
+class BankAccountCreationForm(forms.Form):
+
+    account_type = forms.ChoiceField(
+        choices=[
+            ('savings', 'Savings Account'),
+            ('current', 'Current Account'),
+        ],
+        widget=forms.Select(
+            attrs={'class': 'form-select'}
+        ),
+        label='Account Type'
+    )
+
+    accept_terms = forms.BooleanField(
+        required=True,
+        label='I accept the terms of this demonstration banking system.',
+        widget=forms.CheckboxInput(
+            attrs={'class': 'form-check-input'}
+        )
+    )
+from decimal import Decimal
+from django import forms
+
+
+class MoneyTransactionForm(forms.Form):
+
+    amount = forms.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        min_value=Decimal('0.01'),
+        max_value=Decimal('1000000.00'),
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter amount',
+            'step': '0.01',
+            'min': '0.01'
+        })
+    )
+
+    description = forms.CharField(
+        max_length=250,
+        required=False,
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter transaction description (optional)',
+            'rows': 3
+        })
+    )

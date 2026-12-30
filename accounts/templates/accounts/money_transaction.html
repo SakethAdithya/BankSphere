@@ -1,0 +1,281 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}
+    {{ page_title }} | BankSphere
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/bank_accounts.css' %}?v=2">
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/money_transaction.css' %}">
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="money-form-card">
+
+        <div class="money-form-header">
+
+            {% if transaction_type == 'deposit' %}
+
+            <div class="money-icon deposit-icon">
+                <i class="bi bi-arrow-down-left"></i>
+            </div>
+
+            {% else %}
+
+            <div class="money-icon withdrawal-icon">
+                <i class="bi bi-arrow-up-right"></i>
+            </div>
+
+            {% endif %}
+
+            <h2>{{ page_title }}</h2>
+
+            <p>
+                Manage your BankSphere account balance.
+            </p>
+
+        </div>
+
+
+        <!-- ACCOUNT INFORMATION -->
+
+        <div class="money-account-summary">
+
+            <div class="d-flex justify-content-between
+                        align-items-center mb-3">
+
+                <strong>BankSphere</strong>
+
+                <i class="bi bi-bank2 fs-3"></i>
+
+            </div>
+
+            <small>
+                {{ account.get_account_type_display }}
+            </small>
+
+            <h5 class="mt-1">
+                {{ account.account_number }}
+            </h5>
+
+            <small>Available Balance</small>
+
+            <h2 class="mt-1">
+                ₹{{ account.balance|floatformat:2 }}
+            </h2>
+
+        </div>
+
+
+        <div class="alert alert-info small">
+
+            <i class="bi bi-info-circle me-2"></i>
+
+            This is an educational demonstration.
+            No real money is deposited or withdrawn.
+
+        </div>
+
+
+        <!-- TRANSACTION FORM -->
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+
+            {% for error in form.non_field_errors %}
+
+            <div class="alert alert-danger">
+
+                <i class="bi bi-exclamation-circle me-2"></i>
+
+                {{ error }}
+
+            </div>
+
+            {% endfor %}
+
+
+            <!-- AMOUNT -->
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.amount.id_for_label }}">
+
+                    Transaction Amount
+
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text">
+                        ₹
+                    </span>
+
+                    {{ form.amount }}
+
+                </div>
+
+                {% for error in form.amount.errors %}
+
+                <div class="text-danger small mt-1">
+
+                    {{ error }}
+
+                </div>
+
+                {% endfor %}
+
+                <small class="text-muted">
+
+                    Minimum: ₹0.01 |
+                    Maximum: ₹10,00,000
+
+                </small>
+
+            </div>
+
+
+            <!-- QUICK AMOUNTS -->
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold">
+
+                    Quick Amount
+
+                </label>
+
+                <div class="quick-amount-grid">
+
+                    <button type="button"
+                            class="quick-amount"
+                            data-amount="500">
+                        ₹500
+                    </button>
+
+                    <button type="button"
+                            class="quick-amount"
+                            data-amount="1000">
+                        ₹1,000
+                    </button>
+
+                    <button type="button"
+                            class="quick-amount"
+                            data-amount="2000">
+                        ₹2,000
+                    </button>
+
+                    <button type="button"
+                            class="quick-amount"
+                            data-amount="5000">
+                        ₹5,000
+                    </button>
+
+                    <button type="button"
+                            class="quick-amount"
+                            data-amount="10000">
+                        ₹10,000
+                    </button>
+
+                    <button type="button"
+                            class="quick-amount"
+                            data-amount="20000">
+                        ₹20,000
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- DESCRIPTION -->
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.description.id_for_label }}">
+
+                    Description (Optional)
+
+                </label>
+
+                {{ form.description }}
+
+                {% for error in form.description.errors %}
+
+                <div class="text-danger small">
+
+                    {{ error }}
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- SUBMIT BUTTON -->
+
+            {% if transaction_type == 'deposit' %}
+
+            <button type="submit"
+                    class="btn btn-success w-100 py-3">
+
+                <i class="bi bi-arrow-down-left me-2"></i>
+
+                Confirm Deposit
+
+            </button>
+
+            {% else %}
+
+            <button type="submit"
+                    class="btn btn-danger w-100 py-3">
+
+                <i class="bi bi-arrow-up-right me-2"></i>
+
+                Confirm Withdrawal
+
+            </button>
+
+            {% endif %}
+
+
+            <a href="{% url 'accounts:account_detail' account.account_number %}"
+               class="btn btn-outline-secondary w-100 mt-3">
+
+                <i class="bi bi-arrow-left me-2"></i>
+
+                Cancel Transaction
+
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/money_transaction.js' %}">
+</script>
+
+{% endblock %}

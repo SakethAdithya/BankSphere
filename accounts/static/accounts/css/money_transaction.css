@@ -1,0 +1,151 @@
+
+/* BANKSPHERE MONEY TRANSACTIONS */
+
+.money-form-card {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 35px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 22px;
+    box-shadow: 0 10px 35px rgba(11, 31, 53, 0.08);
+}
+
+.money-form-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.money-form-header h2 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.money-form-header p {
+    color: #64748b;
+}
+
+.money-icon {
+    width: 80px;
+    height: 80px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 22px;
+    font-size: 38px;
+    margin-bottom: 20px;
+}
+
+.deposit-icon {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.withdrawal-icon {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.money-account-summary {
+    background: linear-gradient(
+        135deg,
+        #0b1f35,
+        #065f46
+    );
+    color: #ffffff;
+    border-radius: 18px;
+    padding: 25px;
+    margin-bottom: 25px;
+}
+
+.money-account-summary h2 {
+    color: #ffffff;
+    font-weight: 700;
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+.money-account-summary h5 {
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+}
+
+.money-account-summary small {
+    color: #a7f3d0;
+}
+
+.money-form-card .form-control {
+    min-height: 48px;
+    border-color: #cbd5e1;
+}
+
+.money-form-card .form-control:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.money-form-card .input-group-text {
+    background: #f1f5f9;
+    color: #0b1f35;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.quick-amount-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.quick-amount {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0b1f35;
+    padding: 12px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.quick-amount:hover,
+.quick-amount.active {
+    border-color: #059669;
+    background: #d1fae5;
+    color: #047857;
+}
+
+.money-form-card .btn {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.money-form-card textarea {
+    resize: vertical;
+}
+
+@media (max-width: 575px) {
+
+    .money-form-card {
+        padding: 20px;
+    }
+
+    .quick-amount-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .money-account-summary {
+        padding: 20px;
+    }
+
+    .money-account-summary h2 {
+        font-size: 26px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .quick-amount {
+        transition: none;
+    }
+}

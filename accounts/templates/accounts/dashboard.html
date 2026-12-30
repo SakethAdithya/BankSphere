@@ -510,21 +510,26 @@
                  3. MY BANK ACCOUNTS
             =============================== -->
 
-            <section id="accounts"
-                     class="dashboard-section">
+ <section id="accounts" class="dashboard-section">
 
-                <div class="section-heading">
+    <div class="section-heading">
 
-                    <div>
+        <div>
+            <h3>My Bank Accounts</h3>
+            <p>View your linked bank accounts.</p>
+        </div>
 
-                        <h3>My Bank Accounts</h3>
+        <a href="{% url 'accounts:account_list' %}"
+           class="btn btn-success">
 
-                        <p>View your linked bank accounts.</p>
+            <i class="bi bi-wallet2 me-2"></i>
+            Manage Accounts
 
-                    </div>
+        </a>
 
-                </div>
+    </div>
 
+    
                 <div class="row g-3">
 
                     {% for account in accounts %}

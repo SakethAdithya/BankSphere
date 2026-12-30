@@ -683,3 +683,323 @@ def logout_view(request):
     )
 
     return redirect('accounts:login')
+
+from decimal import Decimal
+from uuid import uuid4
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction, IntegrityError
+from django.shortcuts import render, redirect, get_object_or_404
+
+from .models import Customer, Account
+from .forms import BankAccountCreationForm
+
+
+# ==========================================
+# GENERATE UNIQUE ACCOUNT NUMBER
+# ==========================================
+
+def generate_account_number():
+
+    return 'BS' + uuid4().hex[:16].upper()
+
+
+# ==========================================
+# CUSTOMER BANK ACCOUNTS
+# ==========================================
+
+@login_required
+def account_list_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    accounts = Account.objects.filter(
+        customer=customer
+    ).order_by('-created_at')
+
+    context = {
+        'customer': customer,
+        'accounts': accounts,
+    }
+
+    return render(
+        request,
+        'accounts/account_list.html',
+        context
+    )
+
+
+# ==========================================
+# CREATE BANK ACCOUNT
+# ==========================================
+
+@login_required
+def create_account_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    if not customer.is_kyc_verified:
+
+        messages.warning(
+            request,
+            'Complete your KYC verification before opening an account.'
+        )
+
+        return redirect('accounts:account_list')
+
+    form = BankAccountCreationForm(
+        request.POST if request.method == 'POST' else None
+    )
+
+    if request.method == 'POST' and form.is_valid():
+
+        account_type = form.cleaned_data['account_type']
+
+        interest_rates = {
+            'savings': Decimal('4.50'),
+            'current': Decimal('0.00'),
+        }
+
+        try:
+
+            with transaction.atomic():
+
+                customer = Customer.objects.select_for_update().get(
+                    pk=customer.pk
+                )
+
+                if not customer.is_kyc_verified:
+
+                    messages.warning(
+                        request,
+                        'KYC verification is required.'
+                    )
+
+                    return redirect('accounts:account_list')
+
+                account = Account.objects.create(
+                    customer=customer,
+                    account_number=generate_account_number(),
+                    account_type=account_type,
+                    balance=Decimal('0.00'),
+                    status='active',
+                    interest_rate=interest_rates[account_type]
+                )
+
+            messages.success(
+                request,
+                'Your bank account has been created successfully!'
+            )
+
+            return redirect(
+                'accounts:account_detail',
+                account_number=account.account_number
+            )
+
+        except IntegrityError:
+
+            messages.error(
+                request,
+                'Unable to create account. Please try again.'
+            )
+
+    return render(
+        request,
+        'accounts/create_account.html',
+        {
+            'form': form,
+            'customer': customer
+        }
+    )
+
+
+# ==========================================
+# INDIVIDUAL ACCOUNT DETAILS
+# ==========================================
+
+@login_required
+def account_detail_view(request, account_number):
+
+    account = get_object_or_404(
+        Account.objects.select_related('customer'),
+        account_number=account_number,
+        customer__user=request.user
+    )
+
+    recent_transactions = account.transactions.all().order_by(
+        '-created_at', '-pk'
+    )[:10]
+
+    context = {
+        'account': account,
+        'customer': account.customer,
+        'recent_transactions': recent_transactions,
+    }
+
+    return render(
+        request,
+        'accounts/account_detail.html',
+        context
+    )
+
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+
+from .forms import MoneyTransactionForm
+from .services import process_money_transaction
+
+
+# ==========================================
+# COMMON MONEY TRANSACTION VIEW
+# ==========================================
+
+def money_transaction_view(
+    request,
+    account_number,
+    transaction_type
+):
+
+    account = get_object_or_404(
+        Account,
+        account_number=account_number,
+        customer__user=request.user
+    )
+
+    if not account.customer.is_kyc_verified:
+
+        messages.error(
+            request,
+            'Complete your KYC verification first.'
+        )
+
+        return redirect(
+            'accounts:account_detail',
+            account_number=account_number
+        )
+
+    if account.status != 'active':
+
+        messages.error(
+            request,
+            'This bank account is not active.'
+        )
+
+        return redirect(
+            'accounts:account_detail',
+            account_number=account_number
+        )
+
+    if account.account_type not in ['savings', 'current']:
+
+        messages.error(
+            request,
+            'This account type does not support this transaction.'
+        )
+
+        return redirect(
+            'accounts:account_detail',
+            account_number=account_number
+        )
+
+    form = MoneyTransactionForm(
+        request.POST if request.method == 'POST' else None
+    )
+
+    if request.method == 'POST' and form.is_valid():
+
+        try:
+
+            transaction_record = process_money_transaction(
+                user=request.user,
+                account_number=account_number,
+                amount=form.cleaned_data['amount'],
+                transaction_type=transaction_type,
+                description=form.cleaned_data['description']
+            )
+
+            if transaction_type == 'deposit':
+
+                messages.success(
+                    request,
+                    f'₹{transaction_record.amount:,.2f} deposited successfully!'
+                )
+
+            else:
+
+                messages.success(
+                    request,
+                    f'₹{transaction_record.amount:,.2f} withdrawn successfully!'
+                )
+
+            return redirect(
+                'accounts:account_detail',
+                account_number=account_number
+            )
+
+        except ValidationError as error:
+
+            form.add_error(
+                None,
+                error
+            )
+
+        except DatabaseError:
+
+            form.add_error(
+                None,
+                'Transaction could not be completed. Please try again.'
+            )
+
+    account.refresh_from_db()
+
+    context = {
+        'account': account,
+        'form': form,
+        'transaction_type': transaction_type,
+        'page_title': (
+            'Deposit Money'
+            if transaction_type == 'deposit'
+            else 'Withdraw Money'
+        )
+    }
+
+    return render(
+        request,
+        'accounts/money_transaction.html',
+        context
+    )
+
+
+# ==========================================
+# DEPOSIT MONEY
+# ==========================================
+
+@login_required
+def deposit_view(request, account_number):
+
+    return money_transaction_view(
+        request,
+        account_number,
+        'deposit'
+    )
+
+
+# ==========================================
+# WITHDRAW MONEY
+# ==========================================
+
+@login_required
+def withdraw_view(request, account_number):
+
+    return money_transaction_view(
+        request,
+        account_number,
+        'withdrawal'
+    )

@@ -1,0 +1,130 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Open Account | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/bank_accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="account-form-card">
+
+        <div class="account-form-heading">
+
+            <i class="bi bi-bank2"></i>
+
+            <h2>Open a Bank Account</h2>
+
+            <p>Choose your preferred account type.</p>
+
+        </div>
+
+        <div class="account-info-box">
+
+            <strong>Customer Name</strong>
+
+            <p>{{ request.user.get_full_name|default:request.user.username }}</p>
+
+            <strong>Customer ID</strong>
+
+            <p class="mb-0">{{ customer.customer_id }}</p>
+
+        </div>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <div class="mb-4">
+
+                <label class="form-label fw-semibold"
+                       for="{{ form.account_type.id_for_label }}">
+
+                    Account Type
+
+                </label>
+
+                {{ form.account_type }}
+
+                {% for error in form.account_type.errors %}
+
+                <div class="text-danger small">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="account-info-box">
+
+                <h6>Account Benefits</h6>
+
+                <p class="mb-2">
+                    <i class="bi bi-check-circle text-success me-2"></i>
+                    Zero opening balance
+                </p>
+
+                <p class="mb-2">
+                    <i class="bi bi-check-circle text-success me-2"></i>
+                    Digital account management
+                </p>
+
+                <p class="mb-0">
+                    <i class="bi bi-check-circle text-success me-2"></i>
+                    Transaction history
+                </p>
+
+            </div>
+
+            <div class="form-check mb-4">
+
+                {{ form.accept_terms }}
+
+                <label class="form-check-label"
+                       for="{{ form.accept_terms.id_for_label }}">
+
+                    {{ form.accept_terms.label }}
+
+                </label>
+
+                {% for error in form.accept_terms.errors %}
+
+                <div class="text-danger small">
+                    {{ error }}
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-success w-100 py-3">
+
+                <i class="bi bi-plus-circle me-2"></i>
+                Create Bank Account
+
+            </button>
+
+            <a href="{% url 'accounts:account_list' %}"
+               class="btn btn-outline-secondary w-100 mt-3">
+
+                Cancel
+
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

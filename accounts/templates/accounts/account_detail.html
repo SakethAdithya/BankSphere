@@ -1,0 +1,423 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}
+    Account Details | BankSphere
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/bank_accounts.css' %}?v=2">
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- PAGE HEADER -->
+
+    <div class="account-page-header">
+
+        <div>
+
+            <h2>Account Details</h2>
+
+            <p>Manage your balance and transactions.</p>
+
+        </div>
+
+        <a href="{% url 'accounts:account_list' %}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-2"></i>
+
+            My Accounts
+
+        </a>
+
+    </div>
+
+
+    <!-- ACCOUNT DETAILS -->
+
+    <div class="row g-4">
+
+        <div class="col-lg-5">
+
+            <div class="bank-account-card">
+
+                <div class="account-card-top">
+
+                    <strong>BankSphere</strong>
+
+                    <i class="bi bi-bank2 fs-3"></i>
+
+                </div>
+
+                <p class="mt-4 mb-1">
+
+                    {{ account.get_account_type_display }}
+
+                </p>
+
+                <h5>{{ account.account_number }}</h5>
+
+                <div class="account-card-balance">
+
+                    <small>Account Balance</small>
+
+                    <h2>₹{{ account.balance|floatformat:2 }}</h2>
+
+                </div>
+
+                <div class="account-card-bottom">
+
+                    <span class="account-status">
+
+                        {{ account.get_status_display }}
+
+                    </span>
+
+                    <span>
+
+                        {{ account.interest_rate }}% p.a.
+
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- TRANSACTION BUTTONS -->
+
+            {% if account.status == 'active' and customer.is_kyc_verified %}
+
+                {% if account.account_type == 'savings' or account.account_type == 'current' %}
+
+                <div class="row g-3 mt-2">
+
+                    <div class="col-6">
+
+                        <a href="{% url 'accounts:deposit' account.account_number %}"
+                           class="btn btn-success w-100 py-3">
+
+                            <i class="bi bi-arrow-down-left me-1"></i>
+
+                            Deposit
+
+                        </a>
+
+                    </div>
+
+                    <div class="col-6">
+
+                        <a href="{% url 'accounts:withdraw' account.account_number %}"
+                           class="btn btn-danger w-100 py-3">
+
+                            <i class="bi bi-arrow-up-right me-1"></i>
+
+                            Withdraw
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <div class="alert alert-info mt-3">
+
+                    Direct deposits and withdrawals are not
+                    supported for this account type.
+
+                </div>
+
+                {% endif %}
+
+            {% else %}
+
+            <div class="alert alert-warning mt-3">
+
+                Transactions require an active account
+                and completed KYC verification.
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- ACCOUNT INFORMATION -->
+
+        <div class="col-lg-7">
+
+            <div class="account-detail-panel">
+
+                <h5 class="mb-4">Account Information</h5>
+
+                <div class="account-detail-row">
+
+                    <span>Account Holder</span>
+
+                    <strong>
+
+                        {{ request.user.get_full_name|default:request.user.username }}
+
+                    </strong>
+
+                </div>
+
+                <div class="account-detail-row">
+
+                    <span>Account Number</span>
+
+                    <strong>{{ account.account_number }}</strong>
+
+                </div>
+
+                <div class="account-detail-row">
+
+                    <span>Account Type</span>
+
+                    <strong>{{ account.get_account_type_display }}</strong>
+
+                </div>
+
+                <div class="account-detail-row">
+
+                    <span>Account Status</span>
+
+                    <strong>{{ account.get_status_display }}</strong>
+
+                </div>
+
+                <div class="account-detail-row">
+
+                    <span>Annual Interest Rate</span>
+
+                    <strong>{{ account.interest_rate }}%</strong>
+
+                </div>
+
+                <div class="account-detail-row">
+
+                    <span>Opening Date</span>
+
+                    <strong>
+
+                        {{ account.opening_date|date:"d M Y" }}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- TRANSACTION HISTORY -->
+
+    <div class="account-detail-panel mt-4">
+
+        <h5 class="mb-4">
+
+            <i class="bi bi-clock-history me-2"></i>
+
+            Recent Transactions
+
+        </h5>
+
+        <div class="table-responsive">
+
+            <table class="table align-middle">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Transaction ID</th>
+
+                        <th>Type</th>
+
+                        <th>Amount</th>
+
+                        <th>Balance After</th>
+
+                        <th>Status</th>
+
+                        <th>Date</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for txn in recent_transactions %}
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+
+                                {{ txn.transaction_id|truncatechars:20 }}
+
+                            </strong>
+
+                            <small class="d-block text-muted">
+
+                                {{ txn.description|truncatechars:35 }}
+
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.get_transaction_type_display }}
+
+                        </td>
+
+                        <td class="fw-semibold">
+
+                            {% if txn.transaction_type == 'deposit' or txn.transaction_type == 'interest' or txn.transaction_type == 'loan_disbursement' %}
+
+                            <span class="text-success">
+
+                                +₹{{ txn.amount|floatformat:2 }}
+
+                            </span>
+
+                            {% elif txn.transaction_type == 'withdrawal' or txn.transaction_type == 'fee' or txn.transaction_type == 'loan_repayment' %}
+
+                            <span class="text-danger">
+
+                                −₹{{ txn.amount|floatformat:2 }}
+
+                            </span>
+
+                            {% elif txn.transaction_type == 'transfer' and txn.from_account == account.account_number %}
+
+                            <span class="text-danger">
+
+                                −₹{{ txn.amount|floatformat:2 }}
+
+                            </span>
+
+                            {% elif txn.transaction_type == 'transfer' and txn.to_account == account.account_number %}
+
+                            <span class="text-success">
+
+                                +₹{{ txn.amount|floatformat:2 }}
+
+                            </span>
+
+                            {% else %}
+
+                            ₹{{ txn.amount|floatformat:2 }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            ₹{{ txn.balance_after|floatformat:2 }}
+
+                        </td>
+
+                        <td>
+
+                            {% if txn.status == 'completed' %}
+
+                            <span class="badge bg-success">
+
+                                Completed
+
+                            </span>
+
+                            {% elif txn.status == 'pending' %}
+
+                            <span class="badge bg-warning text-dark">
+
+                                Pending
+
+                            </span>
+
+                            {% elif txn.status == 'failed' %}
+
+                            <span class="badge bg-danger">
+
+                                Failed
+
+                            </span>
+
+                            {% else %}
+
+                            <span class="badge bg-secondary">
+
+                                {{ txn.get_status_display }}
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.created_at|date:"d M Y" }}
+
+                            <small class="d-block text-muted">
+
+                                {{ txn.created_at|date:"h:i A" }}
+
+                            </small>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="6"
+                            class="text-center text-muted py-5">
+
+                            <i class="bi bi-clock-history fs-2"></i>
+
+                            <p class="mt-2 mb-0">
+
+                                No transactions available.
+
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

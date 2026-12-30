@@ -1,0 +1,266 @@
+
+/* BANKSPHERE - ACCOUNT MANAGEMENT */
+
+.account-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.account-page-header h2 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.account-page-header p {
+    color: #64748b;
+    margin-bottom: 0;
+}
+
+.bank-account-card {
+    background: linear-gradient(
+        135deg,
+        #0b1f35,
+        #065f46
+    );
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 28px;
+    min-height: 270px;
+    box-shadow: 0 10px 30px rgba(11, 31, 53, 0.15);
+    transition: transform 0.25s ease;
+}
+
+.bank-account-card:hover {
+    transform: translateY(-5px);
+}
+
+.account-card-top,
+.account-card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.account-card-top strong {
+    font-size: 20px;
+}
+
+.bank-account-card h5 {
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+}
+
+.account-card-balance {
+    margin: 25px 0;
+}
+
+.account-card-balance small {
+    color: #a7f3d0;
+}
+
+.account-card-balance h2 {
+    font-size: 30px;
+    color: #ffffff;
+    font-weight: 700;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.account-status {
+    background: rgba(255, 255, 255, 0.15);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+.account-card-bottom {
+    font-size: 14px;
+}
+
+.account-form-card {
+    max-width: 600px;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 35px;
+    border-radius: 20px;
+    box-shadow: 0 8px 30px rgba(11, 31, 53, 0.07);
+}
+
+.account-form-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.account-form-heading > i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 75px;
+    height: 75px;
+    border-radius: 20px;
+    background: #d1fae5;
+    color: #059669;
+    font-size: 35px;
+    margin-bottom: 20px;
+}
+
+.account-form-heading h2 {
+    color: #0b1f35;
+    font-weight: 700;
+}
+
+.account-form-heading p {
+    color: #64748b;
+}
+
+.account-info-box {
+    padding: 20px;
+    background: #f4f7fb;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.account-info-box strong {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.account-info-box p {
+    color: #0b1f35;
+}
+
+.account-form-card .form-select {
+    min-height: 48px;
+    border-radius: 10px;
+}
+
+.account-form-card .form-select:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.account-form-card .btn {
+    border-radius: 10px;
+}
+
+.account-detail-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 25px;
+    height: 100%;
+    box-shadow: 0 5px 20px rgba(11, 31, 53, 0.04);
+}
+
+.account-detail-panel h5 {
+    font-weight: 700;
+    color: #0b1f35;
+}
+
+.account-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 13px 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.account-detail-row:last-child {
+    border-bottom: none;
+}
+
+.account-detail-row span {
+    color: #64748b;
+}
+
+.account-detail-row strong {
+    color: #0b1f35;
+    text-align: right;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.account-detail-panel .table th {
+    background: #f4f7fb;
+    color: #64748b;
+    font-size: 13px;
+    padding: 15px;
+    white-space: nowrap;
+}
+
+.account-detail-panel .table td {
+    padding: 15px;
+    white-space: nowrap;
+}
+
+.account-empty-state {
+    text-align: center;
+    background: #ffffff;
+    padding: 60px 20px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 20px;
+}
+
+.account-empty-state > i {
+    font-size: 55px;
+    color: #059669;
+    display: block;
+    margin-bottom: 20px;
+}
+
+.account-empty-state p {
+    color: #64748b;
+}
+
+@media (max-width: 767px) {
+
+    .account-page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .account-page-header > a {
+        width: 100%;
+    }
+
+    .account-form-card {
+        padding: 22px;
+    }
+
+    .bank-account-card {
+        padding: 22px;
+    }
+
+    .account-card-balance h2 {
+        font-size: 25px;
+    }
+
+    .account-detail-panel {
+        padding: 18px;
+    }
+
+    .account-detail-row {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .account-detail-row strong {
+        text-align: left;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .bank-account-card {
+        transition: none;
+    }
+
+    .bank-account-card:hover {
+        transform: none;
+    }
+}
