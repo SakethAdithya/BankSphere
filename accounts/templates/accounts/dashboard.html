@@ -1,238 +1,301 @@
 
 {% extends 'accounts/base.html' %}
+{% load static %}
 
 {% block title %}
     Customer Dashboard - BankSphere
 {% endblock %}
 
+{% block body_class %}dashboard-body{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      type="text/css"
+      href="{% static 'accounts/css/dashboard.css' %}?v=3">
+{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block main_class %}dashboard-page{% endblock %}
+
 
 {% block content %}
 
-<section class="container py-5">
+<div class="dashboard-layout">
 
-    <!-- CUSTOMER WELCOME SECTION -->
+    <!-- ======================================
+         MOBILE SIDEBAR OVERLAY
+    ======================================= -->
 
-    <div class="dashboard-welcome mb-4">
-
-        <div class="row align-items-center g-3">
-
-            <div class="col-md-8">
-
-                <p class="mb-1">
-                    Welcome to BankSphere
-                </p>
-
-                <h2 class="fw-bold">
-
-                    Hello, {{ user.first_name|default:user.username }}!
-
-                </h2>
-
-                <p class="mb-0">
-
-                    Customer ID: {{ customer.customer_id }}
-
-                </p>
-
-            </div>
-
-            <div class="col-md-4 text-md-end">
-
-                {% if customer.is_kyc_verified %}
-
-                    <span class="badge bg-success p-3">
-
-                        <i class="bi bi-patch-check me-1"></i>
-
-                        KYC Verified
-
-                    </span>
-
-                {% else %}
-
-                    <span class="badge bg-warning text-dark p-3">
-
-                        <i class="bi bi-hourglass-split me-1"></i>
-
-                        KYC Pending
-
-                    </span>
-
-                {% endif %}
-
-            </div>
-
-        </div>
-
+    <div class="sidebar-overlay"
+         id="sidebarOverlay">
     </div>
 
 
-    {% if not customer.is_kyc_verified %}
+    <!-- ======================================
+         SIDEBAR NAVIGATION
+    ======================================= -->
 
-        <div class="alert alert-warning">
+    <aside class="dashboard-sidebar"
+           id="dashboardSidebar">
 
-            <i class="bi bi-exclamation-triangle me-2"></i>
+        <a href="{% url 'accounts:home' %}"
+           class="sidebar-brand">
 
-            Your KYC verification is pending.
-            Contact the administrator for demo verification.
+            <i class="bi bi-bank2"></i>
+            <span>BankSphere</span>
 
+        </a>
+
+        <div class="sidebar-caption">
+            MAIN MENU
         </div>
 
-    {% endif %}
+        <nav class="sidebar-nav"
+             aria-label="Dashboard navigation">
+
+            <a href="#overview"
+               class="sidebar-link active">
+
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Overview</span>
+
+            </a>
+
+            <a href="#accounts"
+               class="sidebar-link">
+
+                <i class="bi bi-wallet2"></i>
+                <span>My Accounts</span>
+
+            </a>
+
+            <a href="#analytics"
+               class="sidebar-link">
+
+                <i class="bi bi-bar-chart-line"></i>
+                <span>Analytics</span>
+
+            </a>
+
+            <a href="#transactions"
+               class="sidebar-link">
+
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Transactions</span>
+
+            </a>
+
+            <a href="#loans"
+               class="sidebar-link">
+
+                <i class="bi bi-cash-stack"></i>
+                <span>My Loans</span>
+
+            </a>
+
+            <a href="#profile"
+               class="sidebar-link">
+
+                <i class="bi bi-person-circle"></i>
+                <span>My Profile</span>
+
+            </a>
+
+        </nav>
 
 
-    <!-- SUMMARY CARDS -->
+        <!-- General Navigation -->
 
-    <div class="row g-4 mb-5">
+        <div class="sidebar-caption mt-4">
+            GENERAL
+        </div>
 
-        <div class="col-md-4">
+        <nav class="sidebar-nav"
+             aria-label="General navigation">
 
-            <div class="summary-card">
+            <a href="{% url 'accounts:home' %}"
+               class="sidebar-link">
 
-                <i class="bi bi-wallet2 summary-icon"></i>
+                <i class="bi bi-house"></i>
+                <span>Home</span>
 
-                <p class="text-muted mb-1">
-                    Total Active Account Balance
-                </p>
+            </a>
 
-                <h3 class="fw-bold">
+            {% if user.is_staff %}
 
-                    ₹{{ total_balance|floatformat:2 }}
+            <a href="{% url 'admin:index' %}"
+               class="sidebar-link">
 
-                </h3>
+                <i class="bi bi-gear"></i>
+                <span>Admin Portal</span>
+
+            </a>
+
+            {% endif %}
+
+        </nav>
+
+
+        <!-- Sidebar Customer Information -->
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-user">
+
+                <div class="user-avatar">
+                    {{ user.first_name|default:user.username|first|upper }}
+                </div>
+
+                <div class="sidebar-user-info">
+
+                    <strong>
+                        {{ user.get_full_name|default:user.username }}
+                    </strong>
+
+                    <small>BankSphere Customer</small>
+
+                </div>
 
             </div>
 
+
+            <!-- Secure Logout -->
+
+            <form method="POST"
+                  action="{% url 'accounts:logout' %}">
+
+                {% csrf_token %}
+
+                <button type="submit"
+                        class="sidebar-logout">
+
+                    <i class="bi bi-box-arrow-right"></i>
+                    Logout
+
+                </button>
+
+            </form>
+
         </div>
 
+    </aside>
 
-        <div class="col-md-4">
 
-            <div class="summary-card">
+    <!-- ======================================
+         MAIN DASHBOARD AREA
+    ======================================= -->
 
-                <i class="bi bi-credit-card summary-icon"></i>
+    <div class="dashboard-main">
 
-                <p class="text-muted mb-1">
-                    Total Bank Accounts
-                </p>
 
-                <h3 class="fw-bold">
+        <!-- TOP NAVIGATION BAR -->
 
-                    {{ account_count }}
+        <header class="dashboard-topbar">
 
-                </h3>
+            <div class="d-flex align-items-center gap-3">
+
+                <button type="button"
+                        class="sidebar-toggle"
+                        id="sidebarToggle"
+                        aria-label="Toggle sidebar"
+                        aria-controls="dashboardSidebar"
+                        aria-expanded="false">
+
+                    <i class="bi bi-list"></i>
+
+                </button>
+
+                <div>
+
+                    <h5 class="mb-0 fw-bold">
+                        Customer Dashboard
+                    </h5>
+
+                    <small class="text-muted">
+                        Manage your finances
+                    </small>
+
+                </div>
 
             </div>
 
-        </div>
+            <div class="topbar-user">
 
+                <div class="text-end d-none d-sm-block">
 
-        <div class="col-md-4">
+                    <strong>
+                        {{ user.first_name|default:user.username }}
+                    </strong>
 
-            <div class="summary-card">
+                    <small class="d-block text-muted">
+                        Customer
+                    </small>
 
-                <i class="bi bi-cash-stack summary-icon"></i>
+                </div>
 
-                <p class="text-muted mb-1">
-                    Active Loans
-                </p>
-
-                <h3 class="fw-bold">
-
-                    {{ active_loans }}
-
-                </h3>
+                <div class="user-avatar">
+                    {{ user.first_name|default:user.username|first|upper }}
+                </div>
 
             </div>
 
-        </div>
-
-    </div>
+        </header>
 
 
-    <!-- BANK ACCOUNTS -->
+        <!-- ==================================
+             DASHBOARD CONTENT
+        =================================== -->
 
-    <h3 class="fw-bold mb-3">
-
-        <i class="bi bi-bank me-2"></i>
-
-        My Bank Accounts
-
-    </h3>
+        <div class="dashboard-content">
 
 
-    <div class="row g-4 mb-5">
+            <!-- ==============================
+                 1. OVERVIEW
+            =============================== -->
 
-        {% for account in accounts %}
+            <section id="overview">
 
-            <div class="col-md-6 col-lg-4">
+                <div class="welcome-banner">
 
-                <div class="customer-bank-card">
+                    <div>
 
-                    <div class="d-flex justify-content-between
-                                align-items-center">
+                        <p class="mb-2">
+                            YOUR FINANCIAL OVERVIEW
+                        </p>
 
-                        <h6 class="fw-bold">
+                        <h2>
+                            Welcome back,
+                            {{ user.first_name|default:user.username }}!
+                        </h2>
 
-                            BankSphere
-
-                        </h6>
-
-                        <i class="bi bi-bank2 fs-4"></i>
+                        <p class="mb-0">
+                            Customer ID: {{ customer.customer_id }}
+                        </p>
 
                     </div>
 
+                    <div>
 
-                    <p class="mt-3 mb-1">
+                        {% if customer.is_kyc_verified %}
 
-                        {{ account.get_account_type_display }}
+                        <span class="badge bg-success p-3">
 
-                    </p>
-
-                    <h5>
-
-                        {{ account.account_number }}
-
-                    </h5>
-
-
-                    <small class="opacity-75">
-
-                        Account Balance
-
-                    </small>
-
-                    <h3 class="fw-bold">
-
-                        ₹{{ account.balance|floatformat:2 }}
-
-                    </h3>
-
-
-                    <div class="d-flex justify-content-between
-                                align-items-center mt-3">
-
-                        <span>
-
-                            {{ user.get_full_name|default:user.username }}
+                            <i class="bi bi-patch-check-fill me-1"></i>
+                            KYC Verified
 
                         </span>
 
-                        {% if account.status == 'active' %}
-
-                            <span class="badge bg-success">
-
-                                Active
-
-                            </span>
-
                         {% else %}
 
-                            <span class="badge bg-secondary">
+                        <span class="badge bg-warning text-dark p-3">
 
-                                {{ account.get_status_display }}
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            KYC Pending
 
-                            </span>
+                        </span>
 
                         {% endif %}
 
@@ -240,259 +303,805 @@
 
                 </div>
 
-            </div>
 
-        {% empty %}
+                <!-- KYC Warning -->
 
-            <div class="col-12">
+                {% if not customer.is_kyc_verified %}
 
-                <div class="empty-state">
+                <div class="alert alert-warning mt-3"
+                     role="alert">
 
-                    <i class="bi bi-wallet2 display-5"></i>
+                    <i class="bi bi-exclamation-triangle me-2"></i>
 
-                    <h5 class="mt-3">
-                        No bank accounts yet
-                    </h5>
-
-                    <p class="text-muted mb-0">
-
-                        Your bank accounts will appear here
-                        once they have been created.
-
-                    </p>
+                    Your KYC verification is pending.
+                    Contact the administrator for demo verification.
 
                 </div>
 
-            </div>
-
-        {% endfor %}
-
-    </div>
+                {% endif %}
 
 
-    <!-- RECENT TRANSACTIONS -->
+                <!-- FINANCIAL STATISTICS -->
 
-    <h3 class="fw-bold mb-3">
-
-        <i class="bi bi-clock-history me-2"></i>
-
-        Recent Transactions
-
-    </h3>
+                <div class="statistics-grid">
 
 
-    <div class="dashboard-table mb-5">
+                    <!-- Total Balance -->
 
-        <div class="table-responsive">
+                    <div class="stat-card">
 
-            <table class="table table-hover align-middle mb-0">
+                        <div class="stat-icon balance-icon">
+                            <i class="bi bi-wallet2"></i>
+                        </div>
 
-                <thead>
+                        <p>Total Active Balance</p>
 
-                    <tr>
+                        <h3>
+                            ₹{{ total_balance|floatformat:2 }}
+                        </h3>
 
-                        <th>Transaction ID</th>
-                        <th>Account</th>
-                        <th>Type</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Date</th>
+                        <small>
+                            Across active accounts
+                        </small>
 
-                    </tr>
+                    </div>
 
-                </thead>
 
-                <tbody>
+                    <!-- Bank Accounts -->
 
-                    {% for txn in recent_transactions %}
+                    <div class="stat-card">
 
-                        <tr>
+                        <div class="stat-icon account-icon">
+                            <i class="bi bi-credit-card"></i>
+                        </div>
 
-                            <td>{{ txn.transaction_id }}</td>
+                        <p>Bank Accounts</p>
 
-                            <td>
+                        <h3>{{ account_count }}</h3>
 
-                                {{ txn.account.account_number }}
+                        <small>
+                            {{ active_account_count }} active accounts
+                        </small>
 
-                            </td>
+                    </div>
 
-                            <td>
 
-                                {{ txn.get_transaction_type_display }}
+                    <!-- Total Credits -->
 
-                            </td>
+                    <div class="stat-card">
 
-                            <td class="fw-semibold">
+                        <div class="stat-icon credit-icon">
+                            <i class="bi bi-arrow-down-left"></i>
+                        </div>
 
-                                ₹{{ txn.amount|floatformat:2 }}
+                        <p>Total Credits</p>
 
-                            </td>
+                        <h3 class="text-success">
+                            ₹{{ total_credits|floatformat:2 }}
+                        </h3>
 
-                            <td>
+                        <small>
+                            All-time completed credits
+                        </small>
 
-                                {% if txn.status == 'completed' %}
+                    </div>
 
-                                    <span class="badge bg-success">
 
-                                        Completed
+                    <!-- Total Debits -->
 
-                                    </span>
+                    <div class="stat-card">
 
-                                {% elif txn.status == 'pending' %}
+                        <div class="stat-icon debit-icon">
+                            <i class="bi bi-arrow-up-right"></i>
+                        </div>
 
-                                    <span class="badge bg-warning text-dark">
+                        <p>Total Debits</p>
 
-                                        Pending
+                        <h3 class="text-danger">
+                            ₹{{ total_debits|floatformat:2 }}
+                        </h3>
 
-                                    </span>
+                        <small>
+                            All-time completed debits
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================
+                 2. FINANCIAL ANALYTICS
+            =============================== -->
+
+            <section id="analytics"
+                     class="dashboard-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3>Financial Analytics</h3>
+
+                        <p>
+                            Understand your financial activity.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="charts-grid">
+
+
+                    <!-- Cash Flow Chart -->
+
+                    <div class="dashboard-panel">
+
+                        <h5>Cash Flow Overview</h5>
+
+                        <p class="text-muted small">
+                            Credits and debits over the last six months
+                        </p>
+
+                        <div class="chart-container">
+
+                            <canvas id="cashFlowChart"
+                                    role="img"
+                                    aria-label="Monthly credits and debits chart">
+
+                                Monthly credit and debit chart.
+
+                            </canvas>
+
+                        </div>
+
+                        <p id="cashFlowEmpty"
+                           class="chart-empty d-none">
+
+                            No completed credit or debit activity
+                            in this period.
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- Account Distribution Chart -->
+
+                    <div class="dashboard-panel">
+
+                        <h5>Account Distribution</h5>
+
+                        <p class="text-muted small">
+                            Balance by active account type
+                        </p>
+
+                        <div class="chart-container">
+
+                            <canvas id="accountDistributionChart"
+                                    role="img"
+                                    aria-label="Account balance distribution chart">
+
+                                Account balance distribution.
+
+                            </canvas>
+
+                        </div>
+
+                        <p id="accountChartEmpty"
+                           class="chart-empty d-none">
+
+                            No positive account balance
+                            available to display.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================
+                 3. MY BANK ACCOUNTS
+            =============================== -->
+
+            <section id="accounts"
+                     class="dashboard-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3>My Bank Accounts</h3>
+
+                        <p>View your linked bank accounts.</p>
+
+                    </div>
+
+                </div>
+
+                <div class="row g-3">
+
+                    {% for account in accounts %}
+
+                    <div class="col-md-6 col-xl-4">
+
+                        <div class="professional-bank-card">
+
+                            <div class="d-flex justify-content-between">
+
+                                <strong>BankSphere</strong>
+
+                                <i class="bi bi-bank2 fs-4"></i>
+
+                            </div>
+
+                            <i class="bi bi-credit-card-2-front
+                                      fs-2 d-block my-3">
+                            </i>
+
+                            <small>
+                                {{ account.get_account_type_display }}
+                            </small>
+
+                            <h5 class="mt-2">
+                                {{ account.account_number }}
+                            </h5>
+
+                            <small>Account Balance</small>
+
+                            <h3>
+                                ₹{{ account.balance|floatformat:2 }}
+                            </h3>
+
+                            <div class="d-flex
+                                        justify-content-between
+                                        align-items-center
+                                        mt-3 gap-2">
+
+                                <span>
+                                    {{ user.get_full_name|default:user.username }}
+                                </span>
+
+                                {% if account.status == 'active' %}
+
+                                <span class="badge bg-success">
+                                    Active
+                                </span>
+
+                                {% elif account.status == 'frozen' %}
+
+                                <span class="badge bg-warning text-dark">
+                                    Frozen
+                                </span>
 
                                 {% else %}
 
-                                    <span class="badge bg-secondary">
-
-                                        {{ txn.get_status_display }}
-
-                                    </span>
+                                <span class="badge bg-secondary">
+                                    {{ account.get_status_display }}
+                                </span>
 
                                 {% endif %}
 
-                            </td>
+                            </div>
 
-                            <td>
+                        </div>
 
-                                {{ txn.created_at|date:"d M Y" }}
-
-                            </td>
-
-                        </tr>
+                    </div>
 
                     {% empty %}
 
-                        <tr>
+                    <div class="col-12">
 
-                            <td colspan="6"
-                                class="text-center py-4 text-muted">
+                        <div class="dashboard-panel text-center py-5">
 
-                                No transactions available.
+                            <i class="bi bi-wallet2
+                                      display-5 text-muted">
+                            </i>
 
-                            </td>
+                            <h5 class="mt-3">
+                                No bank accounts yet
+                            </h5>
 
-                        </tr>
+                            <p class="text-muted mb-0">
+                                Your bank accounts will appear here
+                                once they have been created.
+                            </p>
+
+                        </div>
+
+                    </div>
 
                     {% endfor %}
 
-                </tbody>
+                </div>
 
-            </table>
+            </section>
+
+
+            <!-- ==============================
+                 4. RECENT TRANSACTIONS
+            =============================== -->
+
+            <section id="transactions"
+                     class="dashboard-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3>Recent Transactions</h3>
+
+                        <p>
+                            {{ transaction_count }} total recorded transactions
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel p-0">
+
+                    <div class="table-responsive">
+
+                        <table class="table transaction-table
+                                      align-middle mb-0">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th scope="col">Transaction</th>
+                                    <th scope="col">Account</th>
+                                    <th scope="col">Amount</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Date</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {% for txn in recent_transactions %}
+
+                                <tr>
+
+                                    <td>
+
+                                        <div class="transaction-info">
+
+                                            <div class="transaction-icon">
+
+                                                {% if txn.transaction_type == 'deposit' %}
+
+                                                <i class="bi bi-arrow-down-left text-success"></i>
+
+                                                {% elif txn.transaction_type == 'withdrawal' %}
+
+                                                <i class="bi bi-arrow-up-right text-danger"></i>
+
+                                                {% else %}
+
+                                                <i class="bi bi-arrow-left-right"></i>
+
+                                                {% endif %}
+
+                                            </div>
+
+                                            <div>
+
+                                                <strong>
+                                                    {{ txn.get_transaction_type_display }}
+                                                </strong>
+
+                                                <small class="d-block text-muted">
+                                                    {{ txn.transaction_id }}
+                                                </small>
+
+                                            </div>
+
+                                        </div>
+
+                                    </td>
+
+                                    <td>
+                                        {{ txn.account.account_number }}
+                                    </td>
+
+                                    <td class="fw-semibold">
+
+                                        {% if txn.transaction_type == 'deposit' %}
+
+                                        <span class="text-success">
+                                            +₹{{ txn.amount|floatformat:2 }}
+                                        </span>
+
+                                        {% elif txn.transaction_type == 'withdrawal' %}
+
+                                        <span class="text-danger">
+                                            −₹{{ txn.amount|floatformat:2 }}
+                                        </span>
+
+                                        {% else %}
+
+                                        ₹{{ txn.amount|floatformat:2 }}
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td>
+
+                                        {% if txn.status == 'completed' %}
+
+                                        <span class="badge bg-success">
+                                            Completed
+                                        </span>
+
+                                        {% elif txn.status == 'pending' %}
+
+                                        <span class="badge bg-warning text-dark">
+                                            Pending
+                                        </span>
+
+                                        {% elif txn.status == 'failed' %}
+
+                                        <span class="badge bg-danger">
+                                            Failed
+                                        </span>
+
+                                        {% else %}
+
+                                        <span class="badge bg-secondary">
+                                            {{ txn.get_status_display }}
+                                        </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td>
+
+                                        {{ txn.created_at|date:"d M Y" }}
+
+                                        <small class="d-block text-muted">
+                                            {{ txn.created_at|date:"h:i A" }}
+                                        </small>
+
+                                    </td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr>
+
+                                    <td colspan="5"
+                                        class="text-center py-5">
+
+                                        <i class="bi bi-clock-history
+                                                  display-6 text-muted">
+                                        </i>
+
+                                        <p class="text-muted mt-3 mb-0">
+                                            No transactions available.
+                                        </p>
+
+                                    </td>
+
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================
+                 5. MY LOANS
+            =============================== -->
+
+            <section id="loans"
+                     class="dashboard-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3>My Loans</h3>
+
+                        <p>Overview of your loan records.</p>
+
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="d-flex align-items-center gap-3 mb-4">
+
+                        <div class="stat-icon account-icon">
+                            <i class="bi bi-cash-stack"></i>
+                        </div>
+
+                        <div>
+
+                            <small class="text-muted">
+                                Active Loans
+                            </small>
+
+                            <h3 class="mb-0">
+                                {{ active_loans }}
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                    {% for loan in loans %}
+
+                    <div class="loan-row">
+
+                        <div>
+
+                            <strong>
+                                {{ loan.get_loan_type_display }}
+                            </strong>
+
+                            <small class="d-block text-muted">
+                                {{ loan.get_status_display }}
+                            </small>
+
+                        </div>
+
+                        <strong>
+                            ₹{{ loan.loan_amount|floatformat:2 }}
+                        </strong>
+
+                    </div>
+
+                    {% empty %}
+
+                    <div class="text-center py-3">
+
+                        <i class="bi bi-bank
+                                  display-6 text-muted">
+                        </i>
+
+                        <p class="text-muted mt-3 mb-0">
+                            You do not have any loan records.
+                        </p>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================
+                 6. CUSTOMER PROFILE
+            =============================== -->
+
+            <section id="profile"
+                     class="dashboard-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h3>My Profile</h3>
+
+                        <p>Your registered personal information.</p>
+
+                    </div>
+
+                </div>
+
+                <div class="dashboard-panel">
+
+                    <div class="profile-header">
+
+                        <div class="profile-avatar">
+                            {{ user.first_name|default:user.username|first|upper }}
+                        </div>
+
+                        <div>
+
+                            <h4 class="mb-1">
+                                {{ user.get_full_name|default:user.username }}
+                            </h4>
+
+                            <p class="text-muted mb-1">
+                                {{ customer.customer_id }}
+                            </p>
+
+                            {% if customer.is_kyc_verified %}
+
+                            <span class="badge bg-success">
+                                KYC Verified
+                            </span>
+
+                            {% else %}
+
+                            <span class="badge bg-warning text-dark">
+                                KYC Pending
+                            </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Customer Personal Details -->
+
+                    <div class="row g-4 mt-2">
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Username</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ user.username }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Full Name</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ user.get_full_name|default:user.username }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Email Address</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ user.email|default:"Not provided" }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Phone Number</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ customer.phone }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Date of Birth</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ customer.date_of_birth|date:"d M Y" }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Gender</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ customer.get_gender_display }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Occupation</small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ customer.occupation|default:"Not provided" }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted">Annual Income</small>
+
+                            <p class="fw-semibold mb-0">
+                                ₹{{ customer.annual_income|floatformat:2 }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <small class="text-muted">
+                                Residential Address
+                            </small>
+
+                            <p class="fw-semibold mb-0">
+                                {{ customer.address }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- DASHBOARD FOOTER -->
+
+            <div class="dashboard-footer">
+
+                <i class="bi bi-bank2 me-1"></i>
+
+                &copy; {% now "Y" %} BankSphere.
+                Educational demonstration project.
+
+            </div>
 
         </div>
 
     </div>
 
-
-    <!-- CUSTOMER PROFILE -->
-
-    <h3 class="fw-bold mb-3">
-
-        <i class="bi bi-person-circle me-2"></i>
-
-        My Profile
-
-    </h3>
+</div>
 
 
-    <div class="profile-card">
 
-        <div class="row g-4">
+<!-- ==========================================
+     SECURE JSON DATA FOR CHART.JS
+=========================================== -->
 
-            <div class="col-md-6">
+{{ cash_flow_data|json_script:"cash-flow-data" }}
 
-                <small class="text-muted">Full Name</small>
+{{ account_chart_data|json_script:"account-chart-data" }}
 
-                <p class="fw-semibold">
+{% endblock %}
 
-                    {{ user.get_full_name|default:user.username }}
 
-                </p>
+<!-- ==========================================
+     CHART.JS LIBRARY
+=========================================== -->
 
-            </div>
+{% block extra_js %}
 
-            <div class="col-md-6">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js">
+</script>
 
-                <small class="text-muted">Email Address</small>
+{% endblock %}
 
-                <p class="fw-semibold">
 
-                    {{ user.email }}
+<!-- ==========================================
+     CUSTOM DASHBOARD JAVASCRIPT
+=========================================== -->
 
-                </p>
+{% block scripts %}
 
-            </div>
-
-            <div class="col-md-6">
-
-                <small class="text-muted">Phone Number</small>
-
-                <p class="fw-semibold">
-
-                    {{ customer.phone }}
-
-                </p>
-
-            </div>
-
-            <div class="col-md-6">
-
-                <small class="text-muted">Occupation</small>
-
-                <p class="fw-semibold">
-
-                    {{ customer.occupation|default:"Not provided" }}
-
-                </p>
-
-            </div>
-
-            <div class="col-md-6">
-
-                <small class="text-muted">Date of Birth</small>
-
-                <p class="fw-semibold">
-
-                    {{ customer.date_of_birth|date:"d M Y" }}
-
-                </p>
-
-            </div>
-
-            <div class="col-md-6">
-
-                <small class="text-muted">Annual Income</small>
-
-                <p class="fw-semibold">
-
-                    ₹{{ customer.annual_income|floatformat:2 }}
-
-                </p>
-
-            </div>
-
-            <div class="col-12">
-
-                <small class="text-muted">Residential Address</small>
-
-                <p class="fw-semibold mb-0">
-
-                    {{ customer.address }}
-
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
+<script src="{% static 'accounts/js/dashboard.js' %}?v=1">
+</script>
 
 {% endblock %}
