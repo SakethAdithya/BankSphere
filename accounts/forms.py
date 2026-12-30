@@ -401,3 +401,104 @@ class FundTransferForm(forms.Form):
                 )
 
         return cleaned_data
+
+class TransactionFilterForm(forms.Form):
+
+    account = forms.ModelChoiceField(
+        queryset=Account.objects.none(),
+        required=False,
+        empty_label='All Accounts',
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    transaction_type = forms.ChoiceField(
+        choices=[
+            ('', 'All Transaction Types'),
+            ('deposit', 'Deposit'),
+            ('withdrawal', 'Withdrawal'),
+            ('transfer', 'Transfer'),
+            ('loan_disbursement', 'Loan Disbursement'),
+            ('loan_repayment', 'Loan Repayment'),
+            ('interest', 'Interest'),
+            ('fee', 'Fee'),
+        ],
+        required=False,
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    status = forms.ChoiceField(
+        choices=[
+            ('', 'All Statuses'),
+            ('completed', 'Completed'),
+            ('pending', 'Pending'),
+            ('failed', 'Failed'),
+        ],
+        required=False,
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    start_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={
+            'class': 'form-control',
+            'type': 'date'
+        })
+    )
+
+    end_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={
+            'class': 'form-control',
+            'type': 'date'
+        })
+    )
+
+    search = forms.CharField(
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Search ID, reference or description'
+        })
+    )
+
+    def __init__(self, *args, customer=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        if customer is not None:
+
+            self.fields['account'].queryset = (
+                Account.objects.filter(
+                    customer=customer
+                ).order_by('account_number')
+            )
+
+        self.fields['account'].label_from_instance = (
+            lambda account:
+            f'{account.account_number} - '
+            f'{account.get_account_type_display()}'
+        )
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        start_date = cleaned_data.get('start_date')
+        end_date = cleaned_data.get('end_date')
+
+        if start_date and end_date:
+
+            if start_date > end_date:
+
+                raise forms.ValidationError(
+                    'Start date cannot be after end date.'
+                )
+
+        return cleaned_data

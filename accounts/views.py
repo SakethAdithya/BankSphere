@@ -1248,3 +1248,346 @@ def transfer_success_view(request, transaction_id):
             'txn': transaction_record
         }
     )
+
+import csv
+
+from django.core.paginator import Paginator
+from django.http import HttpResponse
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+
+from .forms import TransactionFilterForm
+
+from .statement_services import (
+    get_filtered_transactions,
+    get_transaction_summary,
+    prepare_transaction_rows,
+    get_transaction_direction,
+    safe_csv_text
+)
+
+
+# ==========================================
+# TRANSACTION HISTORY
+# ==========================================
+
+@login_required
+@never_cache
+def transaction_history_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    form = TransactionFilterForm(
+        request.GET,
+        customer=customer
+    )
+
+    if form.is_valid():
+
+        transactions = get_filtered_transactions(
+            customer,
+            form.cleaned_data
+        )
+
+    else:
+
+        transactions = Transaction.objects.none()
+
+    summary = get_transaction_summary(
+        transactions
+    )
+
+    paginator = Paginator(
+        transactions,
+        10
+    )
+
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    rows = prepare_transaction_rows(
+        page_obj.object_list
+    )
+
+    query_params = request.GET.copy()
+
+    query_params.pop('page', None)
+
+    context = {
+
+        'customer': customer,
+
+        'form': form,
+
+        'rows': rows,
+
+        'page_obj': page_obj,
+
+        'summary': summary,
+
+        'filter_query': query_params.urlencode(),
+
+    }
+
+    return render(
+        request,
+        'accounts/transaction_history.html',
+        context
+    )
+
+
+# ==========================================
+# PRINTABLE BANK STATEMENT
+# ==========================================
+
+@login_required
+@never_cache
+def bank_statement_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    form = TransactionFilterForm(
+        request.GET,
+        customer=customer
+    )
+
+    if not form.is_valid():
+
+        messages.error(
+            request,
+            'Please provide valid statement filters.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    transactions = get_filtered_transactions(
+        customer,
+        form.cleaned_data
+    )
+
+    if transactions.count() > 5000:
+
+        messages.warning(
+            request,
+            'Select a smaller date range to generate a statement.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    summary = get_transaction_summary(
+        transactions
+    )
+
+    rows = prepare_transaction_rows(
+        transactions
+    )
+
+    query_params = request.GET.copy()
+
+    query_params.pop('page', None)
+
+    context = {
+
+        'customer': customer,
+
+        'selected_account': form.cleaned_data.get(
+            'account'
+        ),
+
+        'start_date': form.cleaned_data.get(
+            'start_date'
+        ),
+
+        'end_date': form.cleaned_data.get(
+            'end_date'
+        ),
+
+        'selected_type': form.cleaned_data.get(
+            'transaction_type'
+        ),
+
+        'selected_status': form.cleaned_data.get(
+            'status'
+        ),
+
+        'selected_search': form.cleaned_data.get(
+            'search'
+        ),
+
+        'generated_at': timezone.now(),
+
+        'rows': rows,
+
+        'summary': summary,
+
+        'filter_query': query_params.urlencode(),
+
+    }
+
+    return render(
+        request,
+        'accounts/bank_statement.html',
+        context
+    )
+
+
+# ==========================================
+# DOWNLOAD CSV STATEMENT
+# ==========================================
+
+@login_required
+@never_cache
+def download_statement_csv(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    form = TransactionFilterForm(
+        request.GET,
+        customer=customer
+    )
+
+    if not form.is_valid():
+
+        messages.error(
+            request,
+            'Invalid statement filters.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    transactions = get_filtered_transactions(
+        customer,
+        form.cleaned_data
+    )
+
+    if transactions.count() > 5000:
+
+        messages.warning(
+            request,
+            'Select a smaller date range to download your statement.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    filename = (
+        f'BankSphere_Statement_'
+        f'{timezone.localdate():%Y%m%d}.csv'
+    )
+
+    response = HttpResponse(
+        content_type='text/csv; charset=utf-8'
+    )
+
+    response['Content-Disposition'] = (
+        f'attachment; filename="{filename}"'
+    )
+
+    # UTF-8 BOM for Microsoft Excel compatibility.
+
+    response.write('\ufeff')
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+
+        'Transaction ID',
+
+        'Date and Time',
+
+        'Account Number',
+
+        'Transaction Type',
+
+        'Description',
+
+        'Reference Number',
+
+        'From Account',
+
+        'To Account',
+
+        'Transaction Amount (INR)',
+
+        'Credit (INR)',
+
+        'Debit (INR)',
+
+        'Balance After (INR)',
+
+        'Status',
+
+    ])
+
+    for txn in transactions.iterator(chunk_size=500):
+
+        direction = get_transaction_direction(txn)
+
+        credit = (
+            txn.amount
+            if direction == 'credit'
+            else Decimal('0.00')
+        )
+
+        debit = (
+            txn.amount
+            if direction == 'debit'
+            else Decimal('0.00')
+        )
+
+        writer.writerow([
+
+            safe_csv_text(txn.transaction_id),
+
+            timezone.localtime(
+                txn.created_at
+            ).strftime('%d-%m-%Y %H:%M:%S'),
+
+            safe_csv_text(
+                txn.account.account_number
+            ),
+
+            safe_csv_text(
+                txn.get_transaction_type_display()
+            ),
+
+            safe_csv_text(txn.description),
+
+            safe_csv_text(txn.reference_number),
+
+            safe_csv_text(txn.from_account),
+
+            safe_csv_text(txn.to_account),
+
+            f'{txn.amount:.2f}',
+
+            f'{credit:.2f}',
+
+            f'{debit:.2f}',
+
+            f'{txn.balance_after:.2f}',
+
+            safe_csv_text(
+                txn.get_status_display()
+            ),
+
+        ])
+
+    return response

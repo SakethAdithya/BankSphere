@@ -54,6 +54,7 @@
         </div>
 
         
+
 <nav class="sidebar-nav"
      aria-label="Dashboard navigation">
 
@@ -97,11 +98,19 @@
 
     </a>
 
-    <a href="#transactions"
+    <a href="{% url 'accounts:transaction_history' %}"
        class="sidebar-link">
 
-        <i class="bi bi-arrow-left-right"></i>
+        <i class="bi bi-clock-history"></i>
         <span>Transactions</span>
+
+    </a>
+
+    <a href="{% url 'accounts:bank_statement' %}"
+       class="sidebar-link">
+
+        <i class="bi bi-file-earmark-text"></i>
+        <span>Bank Statements</span>
 
     </a>
 

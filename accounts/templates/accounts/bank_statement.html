@@ -1,0 +1,467 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}
+    Bank Statement | BankSphere
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/transactions.css' %}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid statement-page py-5">
+
+    <!-- ACTION BUTTONS -->
+
+    <div class="statement-actions">
+
+        <a href="{% url 'accounts:transaction_history' %}?{{ filter_query }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-2"></i>
+            Transaction History
+
+        </a>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <button type="button"
+                    id="printStatement"
+                    class="btn btn-outline-success">
+
+                <i class="bi bi-printer me-2"></i>
+                Print Statement
+
+            </button>
+
+            <a href="{% url 'accounts:download_statement_csv' %}?{{ filter_query }}"
+               class="btn btn-success">
+
+                <i class="bi bi-download me-2"></i>
+                Download CSV
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- STATEMENT DOCUMENT -->
+
+    <div class="statement-document">
+
+        <div class="statement-brand">
+
+            <div>
+
+                <h2>
+
+                    <i class="bi bi-bank2 me-2"></i>
+                    BankSphere
+
+                </h2>
+
+                <p>Banking Management System</p>
+
+            </div>
+
+            <div class="statement-document-title">
+
+                <h4>Bank Statement</h4>
+
+                <small>
+
+                    Generated:
+                    {{ generated_at|date:"d M Y, h:i A" }}
+
+                </small>
+
+            </div>
+
+        </div>
+
+
+        <!-- CUSTOMER DETAILS -->
+
+        <div class="statement-info-grid">
+
+            <div class="statement-info">
+
+                <h6>Customer Information</h6>
+
+                <p>
+
+                    <strong>Customer Name:</strong>
+
+                    {{ customer.user.get_full_name|default:customer.user.username }}
+
+                </p>
+
+                <p>
+
+                    <strong>Customer ID:</strong>
+
+                    {{ customer.customer_id }}
+
+                </p>
+
+                <p>
+
+                    <strong>Email:</strong>
+
+                    {{ customer.user.email }}
+
+                </p>
+
+            </div>
+
+            <div class="statement-info">
+
+                <h6>Statement Information</h6>
+
+                <p>
+
+                    <strong>Account:</strong>
+
+                    {% if selected_account %}
+
+                        {{ selected_account.account_number }}
+
+                    {% else %}
+
+                        All Accounts
+
+                    {% endif %}
+
+                </p>
+
+                <p>
+
+                    <strong>From:</strong>
+
+                    {{ start_date|date:"d M Y"|default:"Earliest available" }}
+
+                </p>
+
+                <p>
+
+                    <strong>To:</strong>
+
+                    {{ end_date|date:"d M Y"|default:"Latest available" }}
+
+                </p>
+
+                <p>
+
+                    <strong>Currency:</strong> INR
+
+                </p>
+
+                <p>
+
+                    <strong>Type Filter:</strong>
+
+                    {{ selected_type|default:"All"|title }}
+
+                </p>
+
+                <p>
+
+                    <strong>Status Filter:</strong>
+
+                    {{ selected_status|default:"All"|title }}
+
+                </p>
+
+                {% if selected_search %}
+
+                <p>
+
+                    <strong>Search Filter:</strong>
+
+                    {{ selected_search }}
+
+                </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- FINANCIAL SUMMARY -->
+
+        <div class="statement-summary-grid">
+
+            <div>
+
+                <small>Total Transactions</small>
+
+                <h5>{{ summary.total_transactions }}</h5>
+
+            </div>
+
+            <div>
+
+                <small>Total Credits</small>
+
+                <h5 class="text-success">
+
+                    ₹{{ summary.total_credits|floatformat:2 }}
+
+                </h5>
+
+            </div>
+
+            <div>
+
+                <small>Total Debits</small>
+
+                <h5 class="text-danger">
+
+                    ₹{{ summary.total_debits|floatformat:2 }}
+
+                </h5>
+
+            </div>
+
+            <div>
+
+                <small>Net Cash Flow</small>
+
+                <h5>
+
+                    ₹{{ summary.net_cash_flow|floatformat:2 }}
+
+                </h5>
+
+            </div>
+
+        </div>
+
+        <p class="small text-muted">
+
+            Credit and debit totals include completed transactions only.
+            Net cash flow is not the current account balance.
+
+        </p>
+
+
+        <!-- STATEMENT TABLE -->
+
+        <h5 class="mt-4 mb-3">
+
+            Statement Details
+
+        </h5>
+
+        <div class="table-responsive">
+
+            <table class="table statement-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Date</th>
+
+                        <th>Account</th>
+
+                        <th>Description / Reference</th>
+
+                        <th>Credit (₹)</th>
+
+                        <th>Debit (₹)</th>
+
+                        <th>Balance (₹)</th>
+
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for row in rows %}
+
+                    {% with txn=row.txn %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ txn.created_at|date:"d M Y" }}
+
+                            <small class="d-block">
+
+                                {{ txn.created_at|date:"h:i A" }}
+
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.account.account_number }}
+
+                        </td>
+
+                        <td>
+
+                            <strong>
+
+                                {{ txn.get_transaction_type_display }}
+
+                            </strong>
+
+                            <small class="d-block">
+
+                                {{ txn.description }}
+
+                            </small>
+
+                            <small class="d-block text-muted">
+
+                                Ref: {{ txn.reference_number }}
+
+                            </small>
+
+                        </td>
+
+                        <td class="text-success">
+
+                            {% if row.direction == 'credit' %}
+
+                                {{ row.credit|floatformat:2 }}
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-danger">
+
+                            {% if row.direction == 'debit' %}
+
+                                {{ row.debit|floatformat:2 }}
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.balance_after|floatformat:2 }}
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.get_status_display }}
+
+                        </td>
+
+                    </tr>
+
+                    {% endwith %}
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7"
+                            class="text-center py-4">
+
+                            No transactions available.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+                <tfoot>
+
+                    <tr>
+
+                        <th colspan="3">Total</th>
+
+                        <th class="text-success">
+
+                            {{ summary.total_credits|floatformat:2 }}
+
+                        </th>
+
+                        <th class="text-danger">
+
+                            {{ summary.total_debits|floatformat:2 }}
+
+                        </th>
+
+                        <th colspan="2"></th>
+
+                    </tr>
+
+                </tfoot>
+
+            </table>
+
+        </div>
+
+
+        <!-- STATEMENT FOOTER -->
+
+        <div class="statement-footer">
+
+            <p>
+
+                This is a computer-generated statement
+                for an educational banking simulation.
+
+            </p>
+
+            <p>
+
+                Not an official bank statement.
+                No real funds are represented.
+
+            </p>
+
+            <strong>
+
+                Thank you for using BankSphere.
+
+            </strong>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/transactions.js' %}">
+</script>
+
+{% endblock %}

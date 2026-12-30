@@ -1,0 +1,563 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}
+    Transaction History | BankSphere
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/transactions.css' %}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid transaction-page py-5">
+
+    <!-- PAGE HEADER -->
+
+    <div class="history-header">
+
+        <div>
+
+            <h2>
+                <i class="bi bi-clock-history me-2"></i>
+                Transaction History
+            </h2>
+
+            <p>View and manage your banking transactions.</p>
+
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="{% url 'accounts:bank_statement' %}?{{ filter_query }}"
+               class="btn btn-outline-success">
+
+                <i class="bi bi-file-earmark-text me-2"></i>
+                Bank Statement
+
+            </a>
+
+            <a href="{% url 'accounts:download_statement_csv' %}?{{ filter_query }}"
+               class="btn btn-success">
+
+                <i class="bi bi-download me-2"></i>
+                Download CSV
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="history-stat-grid">
+
+        <div class="history-stat">
+
+            <div class="history-stat-icon stat-blue">
+
+                <i class="bi bi-arrow-left-right"></i>
+
+            </div>
+
+            <small>Total Transactions</small>
+
+            <h3>{{ summary.total_transactions }}</h3>
+
+        </div>
+
+        <div class="history-stat">
+
+            <div class="history-stat-icon stat-green">
+
+                <i class="bi bi-arrow-down-left"></i>
+
+            </div>
+
+            <small>Total Credits</small>
+
+            <h3 class="text-success">
+
+                ₹{{ summary.total_credits|floatformat:2 }}
+
+            </h3>
+
+        </div>
+
+        <div class="history-stat">
+
+            <div class="history-stat-icon stat-red">
+
+                <i class="bi bi-arrow-up-right"></i>
+
+            </div>
+
+            <small>Total Debits</small>
+
+            <h3 class="text-danger">
+
+                ₹{{ summary.total_debits|floatformat:2 }}
+
+            </h3>
+
+        </div>
+
+        <div class="history-stat">
+
+            <div class="history-stat-icon stat-purple">
+
+                <i class="bi bi-graph-up"></i>
+
+            </div>
+
+            <small>Net Cash Flow</small>
+
+            <h3 class="{% if summary.net_cash_flow < 0 %}text-danger{% else %}text-success{% endif %}">
+
+                ₹{{ summary.net_cash_flow|floatformat:2 }}
+
+            </h3>
+
+        </div>
+
+    </div>
+
+
+    <!-- FILTERS -->
+
+    <div class="history-panel mb-4">
+
+        <h5 class="mb-4">
+
+            <i class="bi bi-funnel me-2"></i>
+            Filter Transactions
+
+        </h5>
+
+        <form method="GET">
+
+            {% if form.errors %}
+
+            <div class="alert alert-danger">
+
+                {{ form.errors }}
+
+            </div>
+
+            {% endif %}
+
+            <div class="row g-3">
+
+                <div class="col-lg-4 col-md-6">
+
+                    <label class="form-label">
+                        Bank Account
+                    </label>
+
+                    {{ form.account }}
+
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+
+                    <label class="form-label">
+                        Transaction Type
+                    </label>
+
+                    {{ form.transaction_type }}
+
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+
+                    <label class="form-label">
+                        Status
+                    </label>
+
+                    {{ form.status }}
+
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+
+                    <label class="form-label">
+                        Start Date
+                    </label>
+
+                    {{ form.start_date }}
+
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+
+                    <label class="form-label">
+                        End Date
+                    </label>
+
+                    {{ form.end_date }}
+
+                </div>
+
+                <div class="col-lg-6 col-md-6">
+
+                    <label class="form-label">
+                        Search Transactions
+                    </label>
+
+                    {{ form.search }}
+
+                </div>
+
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+
+                <button type="submit"
+                        class="btn btn-success">
+
+                    <i class="bi bi-search me-2"></i>
+                    Apply Filters
+
+                </button>
+
+                <a href="{% url 'accounts:transaction_history' %}"
+                   class="btn btn-outline-secondary">
+
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>
+                    Reset Filters
+
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- TRANSACTION TABLE -->
+
+    <div class="history-panel">
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 mb-4">
+
+            <h5 class="mb-0">
+
+                All Transactions
+
+            </h5>
+
+            <small class="text-muted">
+
+                {{ summary.total_transactions }} records found
+
+            </small>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table history-table align-middle">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Transaction</th>
+                        <th>Account</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Balance After</th>
+                        <th>Status</th>
+                        <th>Date</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for row in rows %}
+
+                    {% with txn=row.txn %}
+
+                    <tr>
+
+                        <td>
+
+                            <div class="history-transaction">
+
+                                <div class="history-txn-icon {{ row.direction }}">
+
+                                    {% if row.direction == 'credit' %}
+
+                                    <i class="bi bi-arrow-down-left"></i>
+
+                                    {% elif row.direction == 'debit' %}
+
+                                    <i class="bi bi-arrow-up-right"></i>
+
+                                    {% else %}
+
+                                    <i class="bi bi-clock"></i>
+
+                                    {% endif %}
+
+                                </div>
+
+                                <div>
+
+                                    <strong title="{{ txn.transaction_id }}">
+
+                                        {{ txn.transaction_id|truncatechars:22 }}
+
+                                    </strong>
+
+                                    <small class="d-block text-muted"
+                                           title="{{ txn.description }}">
+
+                                        {{ txn.description|default:"Transaction"|truncatechars:35 }}
+
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+
+                            <a href="{% url 'accounts:account_detail' txn.account.account_number %}"
+                               class="text-decoration-none">
+
+                                {{ txn.account.account_number }}
+
+                            </a>
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.get_transaction_type_display }}
+
+                        </td>
+
+                        <td class="fw-semibold">
+
+                            {% if row.direction == 'credit' %}
+
+                            <span class="text-success">
+
+                                +₹{{ txn.amount|floatformat:2 }}
+
+                            </span>
+
+                            {% elif row.direction == 'debit' %}
+
+                            <span class="text-danger">
+
+                                −₹{{ txn.amount|floatformat:2 }}
+
+                            </span>
+
+                            {% else %}
+
+                            ₹{{ txn.amount|floatformat:2 }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            ₹{{ txn.balance_after|floatformat:2 }}
+
+                        </td>
+
+                        <td>
+
+                            {% if txn.status == 'completed' %}
+
+                            <span class="badge bg-success">
+                                Completed
+                            </span>
+
+                            {% elif txn.status == 'pending' %}
+
+                            <span class="badge bg-warning text-dark">
+                                Pending
+                            </span>
+
+                            {% elif txn.status == 'failed' %}
+
+                            <span class="badge bg-danger">
+                                Failed
+                            </span>
+
+                            {% else %}
+
+                            <span class="badge bg-secondary">
+
+                                {{ txn.get_status_display }}
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ txn.created_at|date:"d M Y" }}
+
+                            <small class="d-block text-muted">
+
+                                {{ txn.created_at|date:"h:i A" }}
+
+                            </small>
+
+                        </td>
+
+                    </tr>
+
+                    {% endwith %}
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7">
+
+                            <div class="history-empty">
+
+                                <i class="bi bi-inbox"></i>
+
+                                <h5>No transactions found</h5>
+
+                                <p>Try changing your filters.</p>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- PAGINATION -->
+
+        {% if page_obj.paginator.num_pages > 1 %}
+
+        <div class="history-pagination">
+
+            <small class="text-muted">
+
+                Showing {{ page_obj.start_index }}
+                to {{ page_obj.end_index }}
+                of {{ page_obj.paginator.count }} transactions
+
+            </small>
+
+            <nav aria-label="Transaction pages">
+
+                <ul class="pagination mb-0">
+
+                    {% if page_obj.has_previous %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?{{ filter_query }}&page=1">
+
+                            First
+
+                        </a>
+
+                    </li>
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">
+
+                            Previous
+
+                        </a>
+
+                    </li>
+
+                    {% endif %}
+
+                    <li class="page-item active">
+
+                        <span class="page-link">
+
+                            {{ page_obj.number }}
+
+                        </span>
+
+                    </li>
+
+                    {% if page_obj.has_next %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">
+
+                            Next
+
+                        </a>
+
+                    </li>
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?{{ filter_query }}&page={{ page_obj.paginator.num_pages }}">
+
+                            Last
+
+                        </a>
+
+                    </li>
+
+                    {% endif %}
+
+                </ul>
+
+            </nav>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    <a href="{% url 'accounts:dashboard' %}"
+       class="btn btn-outline-secondary mt-4">
+
+        <i class="bi bi-arrow-left me-2"></i>
+        Back to Dashboard
+
+    </a>
+
+</div>
+
+{% endblock %}
