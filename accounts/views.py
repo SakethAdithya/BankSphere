@@ -1591,3 +1591,249 @@ def download_statement_csv(request):
         ])
 
     return response
+
+from decimal import Decimal
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+from django.db.models import Sum
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.utils import timezone
+
+from .models import Customer, Loan, LoanPayment
+from .forms import LoanApplicationForm
+
+from .loan_services import (
+    LOAN_INTEREST_RATES,
+    apply_for_loan,
+    pay_loan_emi
+)
+
+
+# LOAN LIST
+
+@login_required
+@never_cache
+def loan_list_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    loans = Loan.objects.filter(
+        customer=customer
+    ).select_related('account')
+
+    active_loans = loans.filter(
+        status__in=['active', 'disbursed']
+    )
+
+    total_borrowed = loans.filter(
+        status__in=['active', 'disbursed', 'closed']
+    ).aggregate(
+        total=Sum('loan_amount')
+    )['total'] or Decimal('0.00')
+
+    total_paid = LoanPayment.objects.filter(
+        loan__customer=customer,
+        is_paid=True
+    ).aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0.00')
+
+    return render(
+        request,
+        'accounts/loan_list.html',
+        {
+            'customer': customer,
+            'loans': loans,
+            'active_count': active_loans.count(),
+            'pending_count': loans.filter(
+                status='pending'
+            ).count(),
+            'total_borrowed': total_borrowed,
+            'total_paid': total_paid
+        }
+    )
+
+
+# APPLY FOR LOAN
+
+@login_required
+@never_cache
+def apply_loan_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    if not customer.is_kyc_verified:
+
+        messages.warning(
+            request,
+            'Complete your KYC verification first.'
+        )
+
+        return redirect('accounts:loan_list')
+
+    form = LoanApplicationForm(
+        request.POST if request.method == 'POST' else None,
+        customer=customer
+    )
+
+    if request.method == 'POST' and form.is_valid():
+
+        try:
+
+            loan = apply_for_loan(
+                user=request.user,
+                account_id=form.cleaned_data['account'].pk,
+                loan_type=form.cleaned_data['loan_type'],
+                amount=form.cleaned_data['loan_amount'],
+                tenure_months=form.cleaned_data['tenure_months'],
+                purpose=form.cleaned_data['purpose']
+            )
+
+            messages.success(
+                request,
+                'Loan application submitted successfully!'
+            )
+
+            return redirect(
+                'accounts:loan_detail',
+                loan_id=loan.pk
+            )
+
+        except ValidationError as error:
+
+            form.add_error(None, error)
+
+        except DatabaseError:
+
+            form.add_error(
+                None,
+                'Unable to submit application. Try again.'
+            )
+
+    return render(
+        request,
+        'accounts/apply_loan.html',
+        {
+            'form': form,
+            'interest_rates': {
+                key: str(value)
+                for key, value in LOAN_INTEREST_RATES.items()
+            }
+        }
+    )
+
+
+# LOAN DETAILS
+
+@login_required
+@never_cache
+def loan_detail_view(request, loan_id):
+
+    loan = get_object_or_404(
+        Loan.objects.select_related('account'),
+        pk=loan_id,
+        customer__user=request.user
+    )
+
+    payments = LoanPayment.objects.filter(
+        loan=loan
+    ).order_by('due_date', 'pk')
+
+    total_paid = payments.filter(
+        is_paid=True
+    ).aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0.00')
+
+    outstanding = payments.filter(
+        is_paid=False
+    ).aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0.00')
+
+    next_payment = payments.filter(
+        is_paid=False
+    ).first()
+
+    paid_count = payments.filter(
+        is_paid=True
+    ).count()
+
+    payment_count = payments.count()
+
+    progress = (
+        round(paid_count / payment_count * 100)
+        if payment_count else 0
+    )
+
+    return render(
+        request,
+        'accounts/loan_detail.html',
+        {
+            'loan': loan,
+            'payments': payments,
+            'total_paid': total_paid,
+            'outstanding': outstanding,
+            'next_payment': next_payment,
+            'paid_count': paid_count,
+            'payment_count': payment_count,
+            'progress': progress,
+            'today': timezone.localdate()
+        }
+    )
+
+
+# PAY EMI
+
+@login_required
+@require_POST
+def pay_emi_view(request, loan_id, payment_id):
+
+    loan = get_object_or_404(
+        Loan,
+        pk=loan_id,
+        customer__user=request.user
+    )
+
+    try:
+
+        payment = pay_loan_emi(
+            user=request.user,
+            loan_id=loan.pk,
+            payment_id=payment_id
+        )
+
+        messages.success(
+            request,
+            f'EMI of ₹{payment.amount:,.2f} paid successfully!'
+        )
+
+    except ValidationError as error:
+
+        messages.error(
+            request,
+            ' '.join(error.messages)
+        )
+
+    except DatabaseError:
+
+        messages.error(
+            request,
+            'Payment failed. Please try again.'
+        )
+
+    return redirect(
+        'accounts:loan_detail',
+        loan_id=loan.pk
+    )

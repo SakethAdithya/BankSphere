@@ -415,3 +415,231 @@ class BranchAdmin(admin.ModelAdmin):
     )
 
     list_per_page = 20
+
+from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+
+from .models import Loan, LoanPayment
+
+from .loan_services import (
+    approve_loan,
+    reject_loan,
+    disburse_loan
+)
+
+
+if admin.site.is_registered(Loan):
+    admin.site.unregister(Loan)
+
+if admin.site.is_registered(LoanPayment):
+    admin.site.unregister(LoanPayment)
+
+
+class LoanPaymentInline(admin.TabularInline):
+
+    model = LoanPayment
+
+    extra = 0
+
+    can_delete = False
+
+    fields = (
+        'due_date',
+        'amount',
+        'is_paid',
+        'payment_date',
+        'transaction'
+    )
+
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+
+        return False
+
+
+@admin.register(Loan)
+class LoanManagementAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'id',
+        'customer',
+        'loan_type',
+        'loan_amount',
+        'interest_rate',
+        'tenure_months',
+        'monthly_installment',
+        'status',
+        'created_at'
+    )
+
+    list_filter = (
+        'status',
+        'loan_type',
+        'created_at'
+    )
+
+    search_fields = (
+        'customer__customer_id',
+        'customer__user__username',
+        'account__account_number'
+    )
+
+    readonly_fields = (
+        'customer',
+        'account',
+        'loan_type',
+        'loan_amount',
+        'interest_rate',
+        'tenure_months',
+        'monthly_installment',
+        'total_amount_payable',
+        'purpose',
+        'status',
+        'approved_at',
+        'disbursed_at',
+        'closed_at',
+        'created_at',
+        'updated_at'
+    )
+
+    inlines = [LoanPaymentInline]
+
+    actions = [
+        'approve_selected_loans',
+        'reject_selected_loans',
+        'disburse_selected_loans'
+    ]
+
+    def has_add_permission(self, request):
+
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+
+        return False
+
+    def execute_loan_action(
+        self,
+        request,
+        queryset,
+        service,
+        action_name
+    ):
+
+        success_count = 0
+
+        for loan in queryset:
+
+            try:
+
+                service(loan.pk)
+
+                success_count += 1
+
+            except ValidationError as error:
+
+                self.message_user(
+                    request,
+                    f'Loan #{loan.pk}: '
+                    f'{" ".join(error.messages)}',
+                    level=messages.ERROR
+                )
+
+            except DatabaseError:
+
+                self.message_user(
+                    request,
+                    f'Loan #{loan.pk}: Database operation failed.',
+                    level=messages.ERROR
+                )
+
+        if success_count:
+
+            self.message_user(
+                request,
+                f'{success_count} loan(s) {action_name}.',
+                level=messages.SUCCESS
+            )
+
+    @admin.action(
+        description='Approve selected loans',
+        permissions=['change']
+    )
+    def approve_selected_loans(self, request, queryset):
+
+        self.execute_loan_action(
+            request,
+            queryset,
+            approve_loan,
+            'approved'
+        )
+
+    @admin.action(
+        description='Reject selected loans',
+        permissions=['change']
+    )
+    def reject_selected_loans(self, request, queryset):
+
+        self.execute_loan_action(
+            request,
+            queryset,
+            reject_loan,
+            'rejected'
+        )
+
+    @admin.action(
+        description='Disburse selected approved loans',
+        permissions=['change']
+    )
+    def disburse_selected_loans(self, request, queryset):
+
+        self.execute_loan_action(
+            request,
+            queryset,
+            disburse_loan,
+            'disbursed'
+        )
+
+
+@admin.register(LoanPayment)
+class LoanPaymentManagementAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'id',
+        'loan',
+        'amount',
+        'due_date',
+        'payment_date',
+        'is_paid'
+    )
+
+    list_filter = (
+        'is_paid',
+        'due_date'
+    )
+
+    search_fields = (
+        'loan__customer__customer_id',
+        'loan__customer__user__username'
+    )
+
+    readonly_fields = (
+        'loan',
+        'amount',
+        'due_date',
+        'payment_date',
+        'is_paid',
+        'transaction',
+        'created_at',
+        'updated_at'
+    )
+
+    def has_add_permission(self, request):
+
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+
+        return False

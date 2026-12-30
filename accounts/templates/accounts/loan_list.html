@@ -1,0 +1,181 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}My Loans | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/loans.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container loan-page py-5">
+
+    <div class="loan-page-header">
+
+        <div>
+            <h2>
+                <i class="bi bi-cash-stack me-2"></i>
+                Loan Management
+            </h2>
+
+            <p>Apply for loans and manage your repayments.</p>
+        </div>
+
+        <a href="{% url 'accounts:apply_loan' %}"
+           class="btn btn-success">
+
+            <i class="bi bi-plus-circle me-2"></i>
+            Apply for Loan
+
+        </a>
+
+    </div>
+
+    <div class="loan-stat-grid">
+
+        <div class="loan-stat">
+            <i class="bi bi-cash-stack text-success"></i>
+            <small>Total Disbursed Principal</small>
+            <h3>₹{{ total_borrowed|floatformat:2 }}</h3>
+        </div>
+
+        <div class="loan-stat">
+            <i class="bi bi-wallet2 text-primary"></i>
+            <small>Active Loans</small>
+            <h3>{{ active_count }}</h3>
+        </div>
+
+        <div class="loan-stat">
+            <i class="bi bi-hourglass-split text-warning"></i>
+            <small>Pending Applications</small>
+            <h3>{{ pending_count }}</h3>
+        </div>
+
+        <div class="loan-stat">
+            <i class="bi bi-check-circle text-success"></i>
+            <small>Total EMI Paid</small>
+            <h3>₹{{ total_paid|floatformat:2 }}</h3>
+        </div>
+
+    </div>
+
+    {% if not customer.is_kyc_verified %}
+
+    <div class="alert alert-warning">
+        Complete your KYC verification before applying.
+    </div>
+
+    {% endif %}
+
+    <h4 class="fw-bold mb-4">My Loans</h4>
+
+    <div class="row g-4">
+
+        {% for loan in loans %}
+
+        <div class="col-md-6 col-xl-4">
+
+            <div class="loan-card">
+
+                <div class="d-flex justify-content-between
+                            align-items-center mb-3">
+
+                    <div class="loan-card-icon">
+                        <i class="bi bi-bank"></i>
+                    </div>
+
+                    <span class="loan-status {{ loan.status }}">
+                        {{ loan.get_status_display }}
+                    </span>
+
+                </div>
+
+                <h5>{{ loan.get_loan_type_display }}</h5>
+
+                <small class="text-muted">
+                    Loan #{{ loan.pk }}
+                </small>
+
+                <h2 class="loan-amount">
+                    ₹{{ loan.loan_amount|floatformat:2 }}
+                </h2>
+
+                <div class="loan-card-details">
+
+                    <div>
+                        <small>Interest Rate</small>
+                        <strong>{{ loan.interest_rate }}% p.a.</strong>
+                    </div>
+
+                    <div>
+                        <small>Tenure</small>
+                        <strong>{{ loan.tenure_months }} months</strong>
+                    </div>
+
+                    <div>
+                        <small>Monthly EMI</small>
+                        <strong>
+                            ₹{{ loan.monthly_installment|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <small>Linked Account</small>
+                        <strong>{{ loan.account.account_number }}</strong>
+                    </div>
+
+                </div>
+
+                <a href="{% url 'accounts:loan_detail' loan.pk %}"
+                   class="btn btn-outline-success w-100 mt-4">
+
+                    View Loan Details
+                    <i class="bi bi-arrow-right ms-2"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="col-12">
+
+            <div class="loan-empty">
+
+                <i class="bi bi-cash-stack"></i>
+
+                <h4>No loans available</h4>
+
+                <p>Apply for your first BankSphere demo loan.</p>
+
+                <a href="{% url 'accounts:apply_loan' %}"
+                   class="btn btn-success">
+
+                    Apply for Loan
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <a href="{% url 'accounts:dashboard' %}"
+       class="btn btn-outline-secondary mt-4">
+
+        <i class="bi bi-arrow-left me-2"></i>
+        Back to Dashboard
+
+    </a>
+
+</div>
+
+{% endblock %}

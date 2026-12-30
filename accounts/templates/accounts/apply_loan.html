@@ -1,0 +1,212 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Apply for Loan | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/loans.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container loan-page py-5">
+
+    <div class="loan-page-header">
+
+        <div>
+            <h2>Apply for a Loan</h2>
+            <p>Choose a loan and calculate your monthly EMI.</p>
+        </div>
+
+        <a href="{% url 'accounts:loan_list' %}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-2"></i>
+            My Loans
+
+        </a>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-7">
+
+            <div class="loan-panel">
+
+                <h4 class="mb-4">Loan Application</h4>
+
+                <div class="alert alert-info small">
+
+                    This is an educational banking simulation.
+                    Loan applications require administrator approval.
+
+                </div>
+
+                <form method="POST" id="loanApplicationForm">
+
+                    {% csrf_token %}
+
+                    {% for error in form.non_field_errors %}
+
+                    <div class="alert alert-danger">
+                        {{ error }}
+                    </div>
+
+                    {% endfor %}
+
+                    {% for field in form %}
+
+                    <div class="mb-4">
+
+                        <label class="form-label fw-semibold"
+                               for="{{ field.id_for_label }}">
+
+                            {{ field.label }}
+
+                        </label>
+
+                        {{ field }}
+
+                        {% for error in field.errors %}
+
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                    {% endfor %}
+
+                    <button type="submit"
+                            class="btn btn-success w-100 py-3">
+
+                        <i class="bi bi-send me-2"></i>
+                        Submit Loan Application
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <div class="loan-panel">
+
+                <h4 class="mb-4">
+
+                    <i class="bi bi-calculator me-2"></i>
+                    EMI Calculator
+
+                </h4>
+
+                <div class="emi-highlight">
+
+                    <small>Estimated Monthly EMI</small>
+
+                    <h1 id="emiAmount">₹0.00</h1>
+
+                </div>
+
+                <div class="emi-chart-wrapper">
+
+                    <canvas id="emiChart"></canvas>
+
+                </div>
+
+                <div class="emi-result-row">
+
+                    <span>Principal Amount</span>
+                    <strong id="principalAmount">₹0.00</strong>
+
+                </div>
+
+                <div class="emi-result-row">
+
+                    <span>Annual Interest Rate</span>
+                    <strong id="interestRate">0%</strong>
+
+                </div>
+
+                <div class="emi-result-row">
+
+                    <span>Estimated Total Interest</span>
+                    <strong id="totalInterest">₹0.00</strong>
+
+                </div>
+
+                <div class="emi-result-row">
+
+                    <span>Estimated Total Payable</span>
+                    <strong id="totalPayable">₹0.00</strong>
+
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+
+                    Final amounts are calculated on the server.
+                    The last installment may differ slightly due to rounding.
+
+                </p>
+
+            </div>
+
+            <div class="loan-panel mt-4">
+
+                <h5 class="mb-3">Demo Interest Rates</h5>
+
+                <div class="emi-result-row">
+                    <span>Personal Loan</span>
+                    <strong>12.00%</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Home Loan</span>
+                    <strong>8.50%</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Auto Loan</span>
+                    <strong>9.00%</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Education Loan</span>
+                    <strong>7.50%</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Business Loan</span>
+                    <strong>11.00%</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{{ interest_rates|json_script:"loan-interest-rates" }}
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/loans.js' %}"></script>
+
+{% endblock %}

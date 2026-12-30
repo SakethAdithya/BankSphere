@@ -502,3 +502,75 @@ class TransactionFilterForm(forms.Form):
                 )
 
         return cleaned_data
+
+from decimal import Decimal
+from django import forms
+from .models import Account, Loan
+
+
+class LoanApplicationForm(forms.Form):
+
+    account = forms.ModelChoiceField(
+        queryset=Account.objects.none(),
+        empty_label='Select Bank Account',
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    loan_type = forms.ChoiceField(
+        choices=Loan.LOAN_TYPES,
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    loan_amount = forms.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        min_value=Decimal('1000.00'),
+        max_value=Decimal('5000000.00'),
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter loan amount',
+            'step': '0.01'
+        })
+    )
+
+    tenure_months = forms.IntegerField(
+        min_value=6,
+        max_value=360,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter tenure in months'
+        })
+    )
+
+    purpose = forms.CharField(
+        max_length=500,
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 4,
+            'placeholder': 'Enter loan purpose'
+        })
+    )
+
+    def __init__(self, *args, customer=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        if customer is not None:
+
+            self.fields['account'].queryset = (
+                Account.objects.filter(
+                    customer=customer,
+                    status='active',
+                    account_type__in=['savings', 'current']
+                )
+            )
+
+        self.fields['account'].label_from_instance = (
+            lambda account:
+            f'{account.account_number} - '
+            f'{account.get_account_type_display()}'
+        )

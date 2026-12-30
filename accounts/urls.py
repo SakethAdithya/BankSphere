@@ -16,9 +16,11 @@ urlpatterns = [
 
     # BANK ACCOUNTS
 
-    path('accounts/', views.account_list_view, name='account_list'),
+    path('accounts/',
+         views.account_list_view, name='account_list'),
 
-    path('accounts/create/', views.create_account_view, name='create_account'),
+    path('accounts/create/',
+         views.create_account_view, name='create_account'),
 
     path('accounts/<str:account_number>/deposit/',
          views.deposit_view, name='deposit'),
@@ -48,17 +50,29 @@ urlpatterns = [
     path('transfer/success/<str:transaction_id>/',
          views.transfer_success_view, name='transfer_success'),
 
-    # TRANSACTION HISTORY
+    # TRANSACTIONS AND STATEMENTS
 
     path('transactions/',
          views.transaction_history_view, name='transaction_history'),
-
-    # BANK STATEMENTS
 
     path('statements/',
          views.bank_statement_view, name='bank_statement'),
 
     path('statements/download/csv/',
          views.download_statement_csv, name='download_statement_csv'),
+
+    # LOAN MANAGEMENT
+
+    path('loans/',
+         views.loan_list_view, name='loan_list'),
+
+    path('loans/apply/',
+         views.apply_loan_view, name='apply_loan'),
+
+    path('loans/<int:loan_id>/',
+         views.loan_detail_view, name='loan_detail'),
+
+    path('loans/<int:loan_id>/pay/<int:payment_id>/',
+         views.pay_emi_view, name='pay_emi'),
 
 ]

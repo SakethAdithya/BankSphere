@@ -1,0 +1,392 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Loan Details | BankSphere{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'accounts/css/loans.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container loan-page py-5">
+
+    <div class="loan-page-header">
+
+        <div>
+
+            <h2>{{ loan.get_loan_type_display }}</h2>
+
+            <p>Loan #{{ loan.pk }} — Loan Details</p>
+
+        </div>
+
+        <span class="loan-status {{ loan.status }}">
+            {{ loan.get_status_display }}
+        </span>
+
+    </div>
+
+    {% if loan.status == 'pending' %}
+
+    <div class="alert alert-warning">
+
+        Your loan application is awaiting administrator approval.
+
+    </div>
+
+    {% elif loan.status == 'approved' %}
+
+    <div class="alert alert-info">
+
+        Your loan has been approved and is awaiting disbursement.
+
+    </div>
+
+    {% elif loan.status == 'rejected' %}
+
+    <div class="alert alert-danger">
+
+        Your loan application has been rejected.
+
+    </div>
+
+    {% elif loan.status == 'closed' %}
+
+    <div class="alert alert-success">
+
+        All installments have been paid. Your loan is closed.
+
+    </div>
+
+    {% endif %}
+
+    <div class="loan-stat-grid">
+
+        <div class="loan-stat">
+            <small>Loan Amount</small>
+            <h3>₹{{ loan.loan_amount|floatformat:2 }}</h3>
+        </div>
+
+        <div class="loan-stat">
+            <small>Monthly EMI</small>
+            <h3>₹{{ loan.monthly_installment|floatformat:2 }}</h3>
+        </div>
+
+        <div class="loan-stat">
+            <small>Total Paid</small>
+            <h3 class="text-success">
+                ₹{{ total_paid|floatformat:2 }}
+            </h3>
+        </div>
+
+        <div class="loan-stat">
+
+            <small>Remaining Scheduled Payments</small>
+
+            <h3 class="text-danger">
+
+                {% if payment_count %}
+                    ₹{{ outstanding|floatformat:2 }}
+                {% else %}
+                    —
+                {% endif %}
+
+            </h3>
+
+        </div>
+
+    </div>
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-7">
+
+            <div class="loan-panel h-100">
+
+                <h4 class="mb-4">Loan Information</h4>
+
+                <div class="emi-result-row">
+                    <span>Loan ID</span>
+                    <strong>#{{ loan.pk }}</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Linked Account</span>
+                    <strong>{{ loan.account.account_number }}</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Interest Rate</span>
+                    <strong>{{ loan.interest_rate }}% p.a.</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Tenure</span>
+                    <strong>{{ loan.tenure_months }} months</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Total Amount Payable</span>
+                    <strong>
+                        ₹{{ loan.total_amount_payable|floatformat:2 }}
+                    </strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Applied On</span>
+                    <strong>{{ loan.created_at|date:"d M Y" }}</strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Approved On</span>
+                    <strong>
+                        {{ loan.approved_at|date:"d M Y"|default:"—" }}
+                    </strong>
+                </div>
+
+                <div class="emi-result-row">
+                    <span>Disbursed On</span>
+                    <strong>
+                        {{ loan.disbursed_at|date:"d M Y"|default:"—" }}
+                    </strong>
+                </div>
+
+                <div class="mt-4">
+                    <strong>Loan Purpose</strong>
+                    <p class="text-muted mt-2">{{ loan.purpose }}</p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <div class="loan-panel h-100">
+
+                <h4 class="mb-4">Repayment Progress</h4>
+
+                <div class="text-center py-3">
+
+                    <h1 class="text-success fw-bold">
+                        {{ progress }}%
+                    </h1>
+
+                    <p class="text-muted">
+
+                        {{ paid_count }} of {{ payment_count }}
+                        scheduled installments paid
+
+                    </p>
+
+                </div>
+
+                <div class="progress mb-4"
+                     role="progressbar"
+                     aria-label="Loan repayment progress"
+                     aria-valuenow="{{ progress }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+
+                    <div class="progress-bar bg-success"
+                         style="width: {{ progress }}%">
+
+                    </div>
+
+                </div>
+
+                {% if next_payment %}
+
+                {% if loan.status == 'active' or loan.status == 'disbursed' %}
+
+                <div class="next-emi-card">
+
+                    <small>Next EMI Amount</small>
+
+                    <h2>
+                        ₹{{ next_payment.amount|floatformat:2 }}
+                    </h2>
+
+                    <p>
+
+                        Due Date:
+                        {{ next_payment.due_date|date:"d M Y" }}
+
+                    </p>
+
+                    <form method="POST"
+                          class="emi-payment-form"
+                          data-amount="{{ next_payment.amount|floatformat:'2u' }}"
+                          action="{% url 'accounts:pay_emi' loan.pk next_payment.pk %}">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="btn btn-success w-100 py-3">
+
+                            <i class="bi bi-credit-card me-2"></i>
+                            Pay Next EMI
+
+                        </button>
+
+                    </form>
+
+                    <small class="d-block mt-3">
+
+                        Payment will be deducted from your linked account.
+
+                    </small>
+
+                </div>
+
+                {% endif %}
+
+                {% elif loan.status == 'closed' %}
+
+                <div class="alert alert-success text-center">
+
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    Loan fully repaid.
+
+                </div>
+
+                {% else %}
+
+                <div class="alert alert-info">
+
+                    No unpaid installments are available.
+                    New schedules are generated during disbursement.
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="loan-panel">
+
+        <h4 class="mb-4">EMI Repayment Schedule</h4>
+
+        <div class="table-responsive">
+
+            <table class="table loan-table align-middle">
+
+                <thead>
+
+                    <tr>
+                        <th>Installment</th>
+                        <th>Due Date</th>
+                        <th>EMI Amount</th>
+                        <th>Payment Date</th>
+                        <th>Status</th>
+                        <th>Transaction</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for payment in payments %}
+
+                    <tr>
+
+                        <td>#{{ forloop.counter }}</td>
+
+                        <td>
+                            {{ payment.due_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+                            ₹{{ payment.amount|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            {{ payment.payment_date|date:"d M Y"|default:"—" }}
+                        </td>
+
+                        <td>
+
+                            {% if payment.is_paid %}
+
+                            <span class="badge bg-success">
+                                Paid
+                            </span>
+
+                            {% elif payment.due_date < today %}
+
+                            <span class="badge bg-danger">
+                                Overdue
+                            </span>
+
+                            {% else %}
+
+                            <span class="badge bg-warning text-dark">
+                                Pending
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if payment.transaction %}
+
+                                {{ payment.transaction.transaction_id }}
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="6" class="text-center py-5">
+
+                            No repayment schedule available.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <a href="{% url 'accounts:loan_list' %}"
+       class="btn btn-outline-secondary mt-4">
+
+        <i class="bi bi-arrow-left me-2"></i>
+        Back to My Loans
+
+    </a>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/loans.js' %}"></script>
+
+{% endblock %}
