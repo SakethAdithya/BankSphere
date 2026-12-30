@@ -643,3 +643,62 @@ class LoanPaymentManagementAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
 
         return False
+
+from django.contrib import admin
+from .models import FixedDeposit
+
+
+if admin.site.is_registered(FixedDeposit):
+
+    admin.site.unregister(FixedDeposit)
+
+
+@admin.register(FixedDeposit)
+class FixedDepositManagementAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'id',
+        'customer',
+        'account',
+        'deposit_amount',
+        'interest_rate',
+        'tenure_months',
+        'maturity_amount',
+        'start_date',
+        'maturity_date',
+        'is_matured'
+    )
+
+    list_filter = (
+        'is_matured',
+        'start_date',
+        'maturity_date'
+    )
+
+    search_fields = (
+        'customer__customer_id',
+        'customer__user__username',
+        'account__account_number'
+    )
+
+    readonly_fields = (
+        'customer',
+        'account',
+        'deposit_amount',
+        'interest_rate',
+        'tenure_months',
+        'maturity_amount',
+        'start_date',
+        'maturity_date',
+        'is_matured',
+        'created_at',
+        'updated_at'
+    )
+
+    def has_add_permission(self, request):
+
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+
+        return False

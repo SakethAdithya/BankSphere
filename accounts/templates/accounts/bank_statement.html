@@ -19,38 +19,55 @@
 
     <!-- ACTION BUTTONS -->
 
-    <div class="statement-actions">
+    
+<div class="statement-actions">
 
-        <a href="{% url 'accounts:transaction_history' %}?{{ filter_query }}"
-           class="btn btn-outline-secondary">
+    <a href="{% url 'accounts:transaction_history' %}?{{ filter_query }}"
+       class="btn btn-outline-secondary">
 
-            <i class="bi bi-arrow-left me-2"></i>
-            Transaction History
+        <i class="bi bi-arrow-left me-2"></i>
+        Transaction History
+
+    </a>
+
+    <div class="d-flex flex-wrap gap-2">
+
+        <button type="button"
+                id="printStatement"
+                class="btn btn-outline-secondary">
+
+            <i class="bi bi-printer me-2"></i>
+            Print
+
+        </button>
+
+        <a href="{% url 'accounts:download_statement_pdf' %}?{{ filter_query }}"
+           class="btn btn-outline-danger">
+
+            <i class="bi bi-file-earmark-pdf me-2"></i>
+            Download PDF
 
         </a>
 
-        <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'accounts:download_statement_excel' %}?{{ filter_query }}"
+           class="btn btn-success">
 
-            <button type="button"
-                    id="printStatement"
-                    class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-2"></i>
+            Download Excel
 
-                <i class="bi bi-printer me-2"></i>
-                Print Statement
+        </a>
 
-            </button>
+        <a href="{% url 'accounts:download_statement_csv' %}?{{ filter_query }}"
+           class="btn btn-outline-success">
 
-            <a href="{% url 'accounts:download_statement_csv' %}?{{ filter_query }}"
-               class="btn btn-success">
+            <i class="bi bi-download me-2"></i>
+            Download CSV
 
-                <i class="bi bi-download me-2"></i>
-                Download CSV
-
-            </a>
-
-        </div>
+        </a>
 
     </div>
+
+</div>
 
 
     <!-- STATEMENT DOCUMENT -->

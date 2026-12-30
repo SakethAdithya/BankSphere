@@ -1,0 +1,248 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Fixed Deposits | BankSphere{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fixed_deposits.css' %}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container fd-page py-5">
+
+    <div class="fd-header">
+
+        <div>
+
+            <h2>
+                <i class="bi bi-piggy-bank me-2"></i>
+                Fixed Deposits
+            </h2>
+
+            <p>Manage your fixed deposit investments.</p>
+
+        </div>
+
+        <a href="{% url 'accounts:create_fixed_deposit' %}"
+           class="btn btn-success">
+
+            <i class="bi bi-plus-circle me-2"></i>
+            Create Fixed Deposit
+
+        </a>
+
+    </div>
+
+    <div class="fd-stat-grid">
+
+        <div class="fd-stat">
+
+            <i class="bi bi-wallet2 text-success"></i>
+
+            <small>Total Invested</small>
+
+            <h3>₹{{ total_invested|floatformat:2 }}</h3>
+
+        </div>
+
+        <div class="fd-stat">
+
+            <i class="bi bi-piggy-bank text-primary"></i>
+
+            <small>Active Deposits</small>
+
+            <h3>{{ active_count }}</h3>
+
+        </div>
+
+        <div class="fd-stat">
+
+            <i class="bi bi-graph-up-arrow text-success"></i>
+
+            <small>Expected Interest</small>
+
+            <h3>₹{{ total_interest|floatformat:2 }}</h3>
+
+        </div>
+
+        <div class="fd-stat">
+
+            <i class="bi bi-cash-stack text-warning"></i>
+
+            <small>Expected Maturity Value</small>
+
+            <h3>₹{{ total_maturity|floatformat:2 }}</h3>
+
+        </div>
+
+    </div>
+
+    {% if not customer.is_kyc_verified %}
+
+    <div class="alert alert-warning">
+
+        Complete your KYC verification before creating a deposit.
+
+    </div>
+
+    {% endif %}
+
+    <h4 class="fw-bold mb-4">My Fixed Deposits</h4>
+
+    <div class="row g-4">
+
+        {% for fd in deposits %}
+
+        <div class="col-md-6 col-xl-4">
+
+            <div class="fd-card">
+
+                <div class="d-flex justify-content-between
+                            align-items-center mb-3">
+
+                    <div class="fd-icon">
+
+                        <i class="bi bi-piggy-bank"></i>
+
+                    </div>
+
+                    {% if fd.is_matured %}
+
+                    <span class="badge bg-secondary">
+
+                        Redeemed
+
+                    </span>
+
+                    {% elif fd.maturity_date <= today %}
+
+                    <span class="badge bg-warning text-dark">
+
+                        Ready to Redeem
+
+                    </span>
+
+                    {% else %}
+
+                    <span class="badge bg-success">
+
+                        Active
+
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+                <small class="text-muted">
+
+                    Fixed Deposit #{{ fd.pk }}
+
+                </small>
+
+                <h2 class="fd-amount">
+
+                    ₹{{ fd.deposit_amount|floatformat:2 }}
+
+                </h2>
+
+                <div class="fd-info-grid">
+
+                    <div>
+
+                        <small>Interest Rate</small>
+
+                        <strong>{{ fd.interest_rate }}% p.a.</strong>
+
+                    </div>
+
+                    <div>
+
+                        <small>Tenure</small>
+
+                        <strong>{{ fd.tenure_months }} months</strong>
+
+                    </div>
+
+                    <div>
+
+                        <small>Maturity Amount</small>
+
+                        <strong class="text-success">
+
+                            ₹{{ fd.maturity_amount|floatformat:2 }}
+
+                        </strong>
+
+                    </div>
+
+                    <div>
+
+                        <small>Maturity Date</small>
+
+                        <strong>
+
+                            {{ fd.maturity_date|date:"d M Y" }}
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <a href="{% url 'accounts:fixed_deposit_detail' fd.pk %}"
+                   class="btn btn-outline-success w-100 mt-4">
+
+                    View Details
+
+                    <i class="bi bi-arrow-right ms-2"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="col-12">
+
+            <div class="fd-empty">
+
+                <i class="bi bi-piggy-bank"></i>
+
+                <h4>No fixed deposits yet</h4>
+
+                <p>Create your first demo fixed deposit.</p>
+
+                <a href="{% url 'accounts:create_fixed_deposit' %}"
+                   class="btn btn-success">
+
+                    Create Fixed Deposit
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <a href="{% url 'accounts:dashboard' %}"
+       class="btn btn-outline-secondary mt-4">
+
+        <i class="bi bi-arrow-left me-2"></i>
+        Back to Dashboard
+
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,249 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Create Fixed Deposit | BankSphere{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fixed_deposits.css' %}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container fd-page py-5">
+
+    <div class="fd-header">
+
+        <div>
+
+            <h2>Create Fixed Deposit</h2>
+
+            <p>Calculate your expected investment returns.</p>
+
+        </div>
+
+        <a href="{% url 'accounts:fixed_deposit_list' %}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-2"></i>
+            My Deposits
+
+        </a>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-7">
+
+            <div class="fd-panel">
+
+                <h4 class="mb-4">Deposit Information</h4>
+
+                <form method="POST" id="fdCreationForm">
+
+                    {% csrf_token %}
+
+                    {% for error in form.non_field_errors %}
+
+                    <div class="alert alert-danger">
+
+                        {{ error }}
+
+                    </div>
+
+                    {% endfor %}
+
+                    {% for field in form %}
+
+                    <div class="mb-4">
+
+                        {% if field.name == 'accept_terms' %}
+
+                        <div class="form-check">
+
+                            {{ field }}
+
+                            <label class="form-check-label"
+                                   for="{{ field.id_for_label }}">
+
+                                {{ field.label }}
+
+                            </label>
+
+                        </div>
+
+                        {% else %}
+
+                        <label class="form-label fw-semibold"
+                               for="{{ field.id_for_label }}">
+
+                            {{ field.label }}
+
+                        </label>
+
+                        {{ field }}
+
+                        {% endif %}
+
+                        {% for error in field.errors %}
+
+                        <div class="text-danger small mt-1">
+
+                            {{ error }}
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                    {% endfor %}
+
+                    <div class="alert alert-info small">
+
+                        The deposit amount will be deducted from
+                        your selected account. Early withdrawal
+                        is not supported. This is a demo investment.
+
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-success w-100 py-3">
+
+                        <i class="bi bi-piggy-bank me-2"></i>
+                        Create Fixed Deposit
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <div class="fd-panel">
+
+                <h4 class="mb-4">
+
+                    <i class="bi bi-calculator me-2"></i>
+                    FD Calculator
+
+                </h4>
+
+                <div class="fd-highlight">
+
+                    <small>Expected Maturity Amount</small>
+
+                    <h1 id="fdMaturityAmount">₹0.00</h1>
+
+                </div>
+
+                <div class="fd-chart-wrapper">
+
+                    <canvas id="fdChart"></canvas>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Principal Amount</span>
+
+                    <strong id="fdPrincipal">₹0.00</strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Annual Interest Rate</span>
+
+                    <strong id="fdRate">0%</strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Interest Earned</span>
+
+                    <strong class="text-success"
+                            id="fdInterest">
+
+                        ₹0.00
+
+                    </strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Maturity Amount</span>
+
+                    <strong id="fdTotal">₹0.00</strong>
+
+                </div>
+
+                <p class="text-muted small mt-3">
+
+                    Returns are calculated using simple interest.
+
+                </p>
+
+            </div>
+
+            <div class="fd-panel mt-4">
+
+                <h5 class="mb-3">Demo Interest Rates</h5>
+
+                <div class="fd-result-row">
+                    <span>6 Months</span>
+                    <strong>5.50%</strong>
+                </div>
+
+                <div class="fd-result-row">
+                    <span>1 Year</span>
+                    <strong>6.50%</strong>
+                </div>
+
+                <div class="fd-result-row">
+                    <span>2 Years</span>
+                    <strong>7.00%</strong>
+                </div>
+
+                <div class="fd-result-row">
+                    <span>3 Years</span>
+                    <strong>7.25%</strong>
+                </div>
+
+                <div class="fd-result-row">
+                    <span>5 Years</span>
+                    <strong>7.50%</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{{ interest_rates|json_script:"fd-interest-rates" }}
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/fixed_deposits.js' %}"></script>
+
+{% endblock %}

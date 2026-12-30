@@ -1,0 +1,304 @@
+
+{% extends 'accounts/base.html' %}
+{% load static %}
+
+{% block title %}Fixed Deposit Details | BankSphere{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{% static 'accounts/css/fixed_deposits.css' %}">
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container fd-page py-5">
+
+    <div class="fd-header">
+
+        <div>
+
+            <h2>Fixed Deposit Details</h2>
+
+            <p>Fixed Deposit #{{ fd.pk }}</p>
+
+        </div>
+
+        {% if fd.is_matured %}
+
+        <span class="badge bg-secondary p-3">
+
+            Redeemed
+
+        </span>
+
+        {% elif can_redeem %}
+
+        <span class="badge bg-warning text-dark p-3">
+
+            Ready to Redeem
+
+        </span>
+
+        {% else %}
+
+        <span class="badge bg-success p-3">
+
+            Active
+
+        </span>
+
+        {% endif %}
+
+    </div>
+
+    <div class="fd-stat-grid">
+
+        <div class="fd-stat">
+
+            <small>Principal Amount</small>
+
+            <h3>₹{{ fd.deposit_amount|floatformat:2 }}</h3>
+
+        </div>
+
+        <div class="fd-stat">
+
+            <small>Total Interest at Maturity</small>
+
+            <h3 class="text-success">
+
+                ₹{{ interest|floatformat:2 }}
+
+            </h3>
+
+        </div>
+
+        <div class="fd-stat">
+
+            <small>Maturity Amount</small>
+
+            <h3>₹{{ fd.maturity_amount|floatformat:2 }}</h3>
+
+        </div>
+
+        <div class="fd-stat">
+
+            <small>Days Remaining</small>
+
+            <h3>{{ days_remaining }}</h3>
+
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-7">
+
+            <div class="fd-panel h-100">
+
+                <h4 class="mb-4">Investment Details</h4>
+
+                <div class="fd-result-row">
+
+                    <span>Deposit ID</span>
+
+                    <strong>#{{ fd.pk }}</strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Linked Account</span>
+
+                    <strong>{{ fd.account.account_number }}</strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Principal Amount</span>
+
+                    <strong>
+
+                        ₹{{ fd.deposit_amount|floatformat:2 }}
+
+                    </strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Interest Rate</span>
+
+                    <strong>{{ fd.interest_rate }}% p.a.</strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Tenure</span>
+
+                    <strong>{{ fd.tenure_months }} months</strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Start Date</span>
+
+                    <strong>
+
+                        {{ fd.start_date|date:"d M Y" }}
+
+                    </strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Maturity Date</span>
+
+                    <strong>
+
+                        {{ fd.maturity_date|date:"d M Y" }}
+
+                    </strong>
+
+                </div>
+
+                <div class="fd-result-row">
+
+                    <span>Maturity Amount</span>
+
+                    <strong class="text-success">
+
+                        ₹{{ fd.maturity_amount|floatformat:2 }}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <div class="fd-panel h-100">
+
+                <h4 class="mb-4">Maturity Progress</h4>
+
+                <div class="text-center py-4">
+
+                    <h1 class="text-success fw-bold">
+
+                        {{ progress }}%
+
+                    </h1>
+
+                    <p class="text-muted">
+
+                        {{ days_remaining }} days remaining
+
+                    </p>
+
+                </div>
+
+                <div class="progress mb-4"
+                     role="progressbar"
+                     aria-label="Maturity progress"
+                     aria-valuenow="{{ progress }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+
+                    <div class="progress-bar bg-success"
+                         style="width: {{ progress }}%">
+
+                    </div>
+
+                </div>
+
+                {% if fd.is_matured %}
+
+                <div class="alert alert-success">
+
+                    <i class="bi bi-check-circle-fill me-2"></i>
+
+                    This deposit has been redeemed.
+
+                </div>
+
+                {% elif can_redeem %}
+
+                <div class="fd-redemption-box">
+
+                    <h5>Ready for Redemption</h5>
+
+                    <h2>
+
+                        ₹{{ fd.maturity_amount|floatformat:2 }}
+
+                    </h2>
+
+                    <form method="POST"
+                          class="fd-redeem-form"
+                          action="{% url 'accounts:redeem_fixed_deposit' fd.pk %}">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="btn btn-success w-100 py-3">
+
+                            Redeem Fixed Deposit
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+                {% else %}
+
+                <div class="alert alert-info">
+
+                    <i class="bi bi-lock me-2"></i>
+
+                    Your deposit is locked until its maturity date.
+
+                </div>
+
+                <button class="btn btn-secondary w-100"
+                        disabled>
+
+                    Redemption Not Available
+
+                </button>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <a href="{% url 'accounts:fixed_deposit_list' %}"
+       class="btn btn-outline-secondary mt-4">
+
+        <i class="bi bi-arrow-left me-2"></i>
+        Back to Fixed Deposits
+
+    </a>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{% static 'accounts/js/fixed_deposits.js' %}"></script>
+
+{% endblock %}

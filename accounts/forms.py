@@ -574,3 +574,75 @@ class LoanApplicationForm(forms.Form):
             f'{account.account_number} - '
             f'{account.get_account_type_display()}'
         )
+
+from decimal import Decimal
+from django import forms
+from .models import Account
+
+
+class FixedDepositForm(forms.Form):
+
+    account = forms.ModelChoiceField(
+        queryset=Account.objects.none(),
+        empty_label='Select Bank Account',
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    deposit_amount = forms.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        min_value=Decimal('1000.00'),
+        max_value=Decimal('1000000.00'),
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter deposit amount',
+            'step': '0.01'
+        })
+    )
+
+    tenure_months = forms.ChoiceField(
+        choices=[
+            ('6', '6 Months'),
+            ('12', '1 Year'),
+            ('24', '2 Years'),
+            ('36', '3 Years'),
+            ('60', '5 Years'),
+        ],
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    accept_terms = forms.BooleanField(
+        required=True,
+        label='I accept the fixed deposit terms',
+        widget=forms.CheckboxInput(attrs={
+            'class': 'form-check-input'
+        })
+    )
+
+    def __init__(self, *args, customer=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        if customer is not None:
+
+            self.fields['account'].queryset = (
+                Account.objects.filter(
+                    customer=customer,
+                    status='active',
+                    account_type__in=['savings', 'current']
+                )
+            )
+
+        self.fields['account'].label_from_instance = (
+            lambda account:
+            f'{account.account_number} - '
+            f'Available: Rs. {account.balance:,.2f}'
+        )
+
+    def clean_tenure_months(self):
+
+        return int(self.cleaned_data['tenure_months'])

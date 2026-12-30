@@ -1837,3 +1837,389 @@ def pay_emi_view(request, loan_id, payment_id):
         'accounts:loan_detail',
         loan_id=loan.pk
     )
+
+from decimal import Decimal
+
+from django.http import FileResponse
+from django.db.models import Sum
+from django.db import DatabaseError
+from django.core.exceptions import ValidationError
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+from django.utils import timezone
+
+from .models import Customer, FixedDeposit
+
+from .forms import (
+    FixedDepositForm,
+    TransactionFilterForm
+)
+
+from .fd_services import (
+    FD_INTEREST_RATES,
+    create_fixed_deposit,
+    redeem_fixed_deposit
+)
+
+from .statement_services import (
+    get_filtered_transactions
+)
+
+from .report_services import (
+    generate_pdf_statement,
+    generate_excel_statement
+)
+
+
+# FIXED DEPOSIT LIST
+
+@login_required
+@never_cache
+def fixed_deposit_list_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    deposits = FixedDeposit.objects.filter(
+        customer=customer
+    ).select_related('account')
+
+    active_deposits = deposits.filter(
+        is_matured=False
+    )
+
+    total_invested = active_deposits.aggregate(
+        total=Sum('deposit_amount')
+    )['total'] or Decimal('0.00')
+
+    total_maturity = active_deposits.aggregate(
+        total=Sum('maturity_amount')
+    )['total'] or Decimal('0.00')
+
+    context = {
+
+        'customer': customer,
+
+        'deposits': deposits,
+
+        'active_count': active_deposits.count(),
+
+        'total_invested': total_invested,
+
+        'total_maturity': total_maturity,
+
+        'total_interest': (
+            total_maturity - total_invested
+        ),
+
+        'today': timezone.localdate(),
+
+    }
+
+    return render(
+        request,
+        'accounts/fixed_deposit_list.html',
+        context
+    )
+
+
+# CREATE FIXED DEPOSIT
+
+@login_required
+@never_cache
+def create_fixed_deposit_view(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    if not customer.is_kyc_verified:
+
+        messages.warning(
+            request,
+            'Complete your KYC verification first.'
+        )
+
+        return redirect(
+            'accounts:fixed_deposit_list'
+        )
+
+    form = FixedDepositForm(
+        request.POST if request.method == 'POST' else None,
+        customer=customer
+    )
+
+    if request.method == 'POST' and form.is_valid():
+
+        try:
+
+            fd = create_fixed_deposit(
+                user=request.user,
+                account_id=form.cleaned_data['account'].pk,
+                amount=form.cleaned_data['deposit_amount'],
+                tenure_months=form.cleaned_data['tenure_months']
+            )
+
+            messages.success(
+                request,
+                'Fixed deposit created successfully!'
+            )
+
+            return redirect(
+                'accounts:fixed_deposit_detail',
+                fd_id=fd.pk
+            )
+
+        except ValidationError as error:
+
+            form.add_error(None, error)
+
+        except DatabaseError:
+
+            form.add_error(
+                None,
+                'Unable to create fixed deposit. Try again.'
+            )
+
+    return render(
+        request,
+        'accounts/create_fixed_deposit.html',
+        {
+            'form': form,
+            'interest_rates': {
+                str(key): str(value)
+                for key, value in FD_INTEREST_RATES.items()
+            }
+        }
+    )
+
+
+# FIXED DEPOSIT DETAILS
+
+@login_required
+@never_cache
+def fixed_deposit_detail_view(request, fd_id):
+
+    fd = get_object_or_404(
+        FixedDeposit.objects.select_related('account'),
+        pk=fd_id,
+        customer__user=request.user
+    )
+
+    today = timezone.localdate()
+
+    total_days = max(
+        (fd.maturity_date - fd.start_date).days,
+        1
+    )
+
+    elapsed_days = max(
+        (today - fd.start_date).days,
+        0
+    )
+
+    progress = min(
+        round(elapsed_days / total_days * 100),
+        100
+    )
+
+    context = {
+
+        'fd': fd,
+
+        'interest': (
+            fd.maturity_amount - fd.deposit_amount
+        ),
+
+        'days_remaining': max(
+            (fd.maturity_date - today).days,
+            0
+        ),
+
+        'progress': progress,
+
+        'can_redeem': (
+            not fd.is_matured
+            and today >= fd.maturity_date
+        ),
+
+    }
+
+    return render(
+        request,
+        'accounts/fixed_deposit_detail.html',
+        context
+    )
+
+
+# REDEEM FIXED DEPOSIT
+
+@login_required
+@require_POST
+def redeem_fixed_deposit_view(request, fd_id):
+
+    fd = get_object_or_404(
+        FixedDeposit,
+        pk=fd_id,
+        customer__user=request.user
+    )
+
+    try:
+
+        redeem_fixed_deposit(
+            user=request.user,
+            fd_id=fd.pk
+        )
+
+        messages.success(
+            request,
+            f'Fixed deposit redeemed successfully! '
+            f'₹{fd.maturity_amount:,.2f} credited.'
+        )
+
+    except ValidationError as error:
+
+        messages.error(
+            request,
+            ' '.join(error.messages)
+        )
+
+    except DatabaseError:
+
+        messages.error(
+            request,
+            'Redemption failed. Please try again.'
+        )
+
+    return redirect(
+        'accounts:fixed_deposit_detail',
+        fd_id=fd.pk
+    )
+
+
+# PDF BANK STATEMENT
+
+@login_required
+@never_cache
+def download_statement_pdf(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    form = TransactionFilterForm(
+        request.GET,
+        customer=customer
+    )
+
+    if not form.is_valid():
+
+        messages.error(
+            request,
+            'Invalid statement filters.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    transactions = get_filtered_transactions(
+        customer,
+        form.cleaned_data
+    )
+
+    if transactions.count() > 5000:
+
+        messages.warning(
+            request,
+            'Select a smaller date range.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    buffer = generate_pdf_statement(
+        customer,
+        transactions
+    )
+
+    filename = (
+        f'BankSphere_Statement_'
+        f'{timezone.localdate():%Y%m%d}.pdf'
+    )
+
+    return FileResponse(
+        buffer,
+        as_attachment=True,
+        filename=filename,
+        content_type='application/pdf'
+    )
+
+
+# EXCEL BANK STATEMENT
+
+@login_required
+@never_cache
+def download_statement_excel(request):
+
+    customer = get_object_or_404(
+        Customer,
+        user=request.user
+    )
+
+    form = TransactionFilterForm(
+        request.GET,
+        customer=customer
+    )
+
+    if not form.is_valid():
+
+        messages.error(
+            request,
+            'Invalid statement filters.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    transactions = get_filtered_transactions(
+        customer,
+        form.cleaned_data
+    )
+
+    if transactions.count() > 5000:
+
+        messages.warning(
+            request,
+            'Select a smaller date range.'
+        )
+
+        return redirect(
+            'accounts:transaction_history'
+        )
+
+    buffer = generate_excel_statement(
+        customer,
+        transactions
+    )
+
+    filename = (
+        f'BankSphere_Statement_'
+        f'{timezone.localdate():%Y%m%d}.xlsx'
+    )
+
+    return FileResponse(
+        buffer,
+        as_attachment=True,
+        filename=filename,
+        content_type=(
+            'application/vnd.openxmlformats-officedocument.'
+            'spreadsheetml.sheet'
+        )
+    )

@@ -61,6 +61,12 @@ urlpatterns = [
     path('statements/download/csv/',
          views.download_statement_csv, name='download_statement_csv'),
 
+    path('statements/download/pdf/',
+         views.download_statement_pdf, name='download_statement_pdf'),
+
+    path('statements/download/excel/',
+         views.download_statement_excel, name='download_statement_excel'),
+
     # LOAN MANAGEMENT
 
     path('loans/',
@@ -74,5 +80,23 @@ urlpatterns = [
 
     path('loans/<int:loan_id>/pay/<int:payment_id>/',
          views.pay_emi_view, name='pay_emi'),
+
+    # FIXED DEPOSITS
+
+    path('fixed-deposits/',
+         views.fixed_deposit_list_view,
+         name='fixed_deposit_list'),
+
+    path('fixed-deposits/create/',
+         views.create_fixed_deposit_view,
+         name='create_fixed_deposit'),
+
+    path('fixed-deposits/<int:fd_id>/',
+         views.fixed_deposit_detail_view,
+         name='fixed_deposit_detail'),
+
+    path('fixed-deposits/<int:fd_id>/redeem/',
+         views.redeem_fixed_deposit_view,
+         name='redeem_fixed_deposit'),
 
 ]
